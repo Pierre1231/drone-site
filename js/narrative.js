@@ -1,351 +1,283 @@
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/build/three.module.js';
+import { VIEWER_BREAKPOINT, STAGE_NAMES } from './data.js?v=20261008-14';
+import { boundsOfInstances, pointsOfInstances } from './catalog.js?v=20261008-14';
+import { fitBox, viewportRect } from './framing.js?v=20261008-14';
+import { assemblyProgress, completedCount } from './assembly.js?v=20261008-14';
 
-const clamp01 = v => Math.min(Math.max(v, 0), 1);
-const smoothstep = k => k * k * (3 - 2 * k);
+const clamp01 = value => Math.max(0, Math.min(1, value));
+const smoothstep = value => value * value * (3 - 2 * value);
 
-// ---------------------------------------------------------------- 滚动装配叙事驱动
-// 职责：平滑滚动 → 各阶段零件归位进度、相机关键帧插值、HUD 读数、模式切换
 export class Narrative {
     constructor(ctx) {
         this.ctx = ctx;
         this.mode = 'narrative';
         this.scroll = window.scrollY;
-        this.poses = null;
-        this.metrics = null;
+        this.curTarget = new THREE.Vector3(0, 0.09, 0);
         this.driftTime = 0;
         this.par = { x: 0, y: 0, tx: 0, ty: 0 };
-        this.curTarget = new THREE.Vector3(0, 0.09, 0);
         this.lastCount = -1;
         this.hudCounter = document.getElementById('hud-counter');
         this.hudMode = document.getElementById('hud-mode');
+        this.powerLabel = document.getElementById('power-label');
         this.rail = document.getElementById('rail');
-        this.totalParts = 231;
-
-        this.buildRail();
-        this.observeCards();
-        window.addEventListener('pointermove', (e) => {
-            this.par.tx = (e.clientX / window.innerWidth) * 2 - 1;
-            this.par.ty = (e.clientY / window.innerHeight) * 2 - 1;
-        }, { passive: true });
-
-        // ── 停顿吸附：手势结束后若停在两页之间，按净滚动方向顺到前一页或后一页 ──
+        this.totalParts = 0;
         this.snap = { points: [], timer: 0, from: null, lastY: window.scrollY, animating: false, target: 0 };
+        this.cards = [...document.querySelectorAll('.stage-card')];
+        this.buildRail();
+        window.addEventListener('pointermove', event => {
+            if (ctx.reducedMotion || ctx.isMobile) return;
+            this.par.tx = event.clientX / window.innerWidth * 2 - 1;
+            this.par.ty = event.clientY / window.innerHeight * 2 - 1;
+        }, { passive: true });
         window.addEventListener('scroll', () => this.onSnapScroll(), { passive: true });
-        // 用户滚轮/触摸会原生中断平滑滚动动画，这里同步清掉吸附状态
         const cancelSnap = () => { this.snap.animating = false; this.snap.from = null; };
         window.addEventListener('wheel', cancelSnap, { passive: true });
         window.addEventListener('touchstart', cancelSnap, { passive: true });
-
+        document.getElementById('btn-start').onclick = () => this.goToPage(this.snap.points[1]);
+        document.getElementById('btn-explore').onclick = () => this.goToPage(this.metrics.interactive.top);
         this.measure();
     }
 
-    // ── 右侧章节进度轨 ──
     buildRail() {
-        const labels = ['00', '01', '02', '03', '04', '05'];
-        this.ticks = labels.map((lb, i) => {
-            const el = document.createElement('span');
-            el.className = 'tick';
-            el.textContent = lb;
-            el.onclick = () => {
-                const y = this.snap?.points?.[i];
-                if (y === undefined) return;
-                this.goToPage(y);
-            };
-            this.rail.appendChild(el);
-            return el;
+        this.ticks = ['整机介绍', ...STAGE_NAMES].map((label, index) => {
+            const button = document.createElement('button');
+            button.className = 'tick';
+            button.textContent = String(index).padStart(2, '0');
+            button.setAttribute('aria-label', (index ? '阶段 ' + index + '：' : '') + label);
+            button.onclick = () => this.goToPage(this.snap.points[index]);
+            this.rail.append(button);
+            return button;
         });
     }
 
-    // ── 章节卡片进入视口时上浮显现 ──
-    observeCards() {
-        const io = new IntersectionObserver((entries) => {
-            entries.forEach(en => en.target.classList.toggle('in', en.isIntersecting));
-        }, { threshold: 0.35 });
-        document.querySelectorAll('.stage-card, .complete-banner').forEach(el => io.observe(el));
-    }
-
-    // ── 停顿吸附：scroll 事件去抖，手势结束 220ms 后判定 ──
     onSnapScroll() {
-        const s = this.snap;
+        const snap = this.snap;
         const y = window.scrollY;
-        if (s.animating) {
-            // 吸附动画自身的 scroll 事件：到位即结束，不触发二次判定（防止连锁翻页）
-            if (Math.abs(y - s.target) < 3) s.animating = false;
-            s.lastY = y;
+        if (snap.animating) {
+            if (Math.abs(y - snap.target) < 3) snap.animating = false;
+            snap.lastY = y;
             return;
         }
-        if (s.timer === 0) s.from = s.lastY;    // 新手势：起点 = 上一个手势的停靠位置
-        s.lastY = y;
-        clearTimeout(s.timer);
-        s.timer = setTimeout(() => this.snapToPage(), 220);
+        if (!snap.timer) snap.from = snap.lastY;
+        snap.lastY = y;
+        clearTimeout(snap.timer);
+        snap.timer = setTimeout(() => this.snapToPage(), 220);
     }
 
     goToPage(y) {
+        if (!Number.isFinite(y)) return;
+        clearTimeout(this.snap.timer);
+        this.snap.timer = 0;
+        this.snap.from = null;
+        this.snap.target = Math.min(y, document.documentElement.scrollHeight - window.innerHeight);
         this.snap.animating = true;
-        this.snap.target = y;
-        window.scrollTo({ top: y, behavior: 'smooth' });
+        window.scrollTo({ top: this.snap.target, behavior: this.ctx.reducedMotion ? 'instant' : 'smooth' });
     }
 
     snapToPage() {
-        const s = this.snap;
-        s.timer = 0;
+        const snap = this.snap;
+        snap.timer = 0;
         const y = window.scrollY;
-        const dy = y - (s.from ?? y);
-        s.from = null;
-        if (Math.abs(dy) < 6) return;                   // 没有净移动（橡皮筋回弹等）
-        // 已停在底部交互页时不干预（往上滚出交互区则照常吸附回上一页）
-        if (this.mode === 'interactive' && y >= this.metrics.interactive.top - 4) return;
-        const pts = s.points;
-        if (!pts.length) return;
-        let target;
-        if (dy > 0) {
-            target = pts.find(p => p > y + 4);
-        } else {
-            for (let i = pts.length - 1; i >= 0; i--) {
-                if (pts[i] < y - 4) { target = pts[i]; break; }
-            }
-        }
-        if (target === undefined) return;
+        const dy = y - (snap.from ?? y);
+        snap.from = null;
+        if (Math.abs(dy) < 6 || this.ctx.reducedMotion || this.mode === 'interactive') return;
+        if (snap.points.some(point => Math.abs(point - y) < 24)) return;
+        const target = dy > 0 ? snap.points.find(point => point > y + 4) : [...snap.points].reverse().find(point => point < y - 4);
         this.goToPage(target);
     }
 
-    onResize() {
-        this.measure();
-        if (this.ctx.parts.length) this.computePoses();
-    }
-
     measure() {
-        const heroEl = document.getElementById('sec-hero');
-        const stageEls = [...document.querySelectorAll('.panel.stage')];
-        const interEl = document.getElementById('sec-interactive');
+        const hero = document.getElementById('sec-hero');
+        const sections = [...document.querySelectorAll('.panel.stage')];
+        const complete = document.getElementById('sec-complete');
+        const interactive = document.getElementById('sec-interactive');
         const vh = window.innerHeight;
         this.metrics = {
             vh,
-            hero: { center: heroEl.offsetTop + heroEl.offsetHeight / 2 },
-            stages: stageEls.map(el => ({
-                top: el.offsetTop,
-                height: el.offsetHeight,
-                center: el.offsetTop + el.offsetHeight / 2,
-            })),
-            interactive: { top: interEl.offsetTop, center: interEl.offsetTop + interEl.offsetHeight / 2 },
+            hero: { center: hero.offsetTop + hero.offsetHeight / 2 },
+            stages: sections.map(section => ({ top: section.offsetTop, height: section.offsetHeight, center: section.offsetTop + section.offsetHeight / 2 })),
+            complete: { top: complete.offsetTop, center: complete.offsetTop + complete.offsetHeight / 2 },
+            interactive: { top: interactive.offsetTop, center: interactive.offsetTop + interactive.offsetHeight / 2 },
         };
-        // 吸附点：hero + 各 stage + 底部交互页。
-        // stage 页定位在 center - 0.25vh：此时该组零件恰好 100% 归位，相机也基本停在关键帧上
-        if (this.snap) {
-            this.snap.points = [
-                0,
-                ...stageEls.map(el => el.offsetTop + el.offsetHeight / 2 - vh * 0.25),
-                interEl.offsetTop,
-            ];
+        this.cardPositions = this.cards.map(card => ({ top: card.getBoundingClientRect().top + window.scrollY, height: card.offsetHeight }));
+        this.snap.points = [0, ...this.metrics.stages.map(stage => stage.center - vh / 2), complete.offsetTop, interactive.offsetTop];
+    }
+
+    onResize() {
+        const previousPoints = this.snap.points;
+        const previousY = this.snap.animating ? this.snap.target : this.scroll;
+        this.measure();
+        if (previousPoints.length && previousPoints.some((point, index) => point !== this.snap.points[index])) {
+            const y = mapScrollBetweenLayouts(previousY, previousPoints, this.snap.points);
+            clearTimeout(this.snap.timer);
+            this.snap.timer = 0;
+            this.snap.animating = false;
+            this.snap.from = null;
+            window.scrollTo({ top: y, behavior: 'instant' });
+            this.scroll = window.scrollY;
+            this.snap.lastY = window.scrollY;
         }
+        if (this.ctx.catalog) this.computePoses();
     }
 
     onModelLoaded() {
-        this.totalParts = this.ctx.parts.length;
+        this.totalParts = this.ctx.catalog.total;
+        this.measure();
         this.computePoses();
     }
 
-    // ── 相机关键帧：hero 全景 + 每阶段对准该组零件包围盒 + 完成机位 ──
     computePoses() {
         const { ctx } = this;
-        const desktop = window.innerWidth > 768;
-        const v = (x, y, z) => new THREE.Vector3(x, y, z);
-        const up = v(0, 1, 0);
-        const poses = [{ pos: v(0.62, 0.5, 0.62), target: v(0, 0.1, 0), drift: 1 }];
-
-        // 各阶段观察方向与最小摄距（手工调校）
-        const stageCam = [
-            { dir: v(0.72, 0.5, 0.68),   min: 0.5 },   // 01 机架骨架：前右上
-            { dir: v(1, 0.32, 0.42),     min: 0.45 },  // 02 动力系统：右侧略低
-            { dir: v(0.32, 1, 0.42),     min: 0.58 },  // 03 航电核心：俯视核心舱
-            { dir: v(0.06, 0.24, 1),     min: 0.36 },  // 04 视觉感知：正面特写
-            { dir: v(-0.5, 0.58, -0.72), min: 0.42 },  // 05 能源系统：后上方
-        ];
-
-        ctx.stageParts.forEach((parts, i) => {
-            const box = new THREE.Box3();
-            parts.forEach(p => box.expandByObject(p));
-            const center = box.getCenter(new THREE.Vector3());
-            const size = box.getSize(new THREE.Vector3());
-            const R = Math.max(size.x, size.y, size.z);
-            const dist0 = Math.min(Math.max(R * 2.2, stageCam[i].min), 0.85);
-            const dir = stageCam[i].dir.normalize();
-            // 桌面端把注视点移向 cross(dir,up) 一侧（即屏幕左），主体于是落在画面右半
-            // 移动端竖屏水平视场窄，统一拉远避免裁切
-            let dist = dist0;
-            if (desktop) {
-                const right = new THREE.Vector3().crossVectors(dir, up).normalize();
-                center.addScaledVector(right, dist * 0.34);
-            } else {
-                dist = dist0 * 1.45;
-            }
-            const pos = center.clone().addScaledVector(dir, dist);
-            poses.push({ pos, target: center, drift: 0.25 });
+        const desktop = window.innerWidth >= VIEWER_BREAKPOINT;
+        const directions = [new THREE.Vector3(0.72, 0.5, 0.68), new THREE.Vector3(1, 0.45, 0.6), new THREE.Vector3(0.32, 1, 0.42), new THREE.Vector3(0.2, 0.4, 1), new THREE.Vector3(-1, 0.28, 0.45)];
+        const openingRect = desktop
+            ? viewportRect({ left: window.innerWidth * .52, right: 80, top: window.innerHeight < 550 ? 82 : 110, bottom: 100 })
+            : viewportRect();
+        const openingBox = desktop ? ctx.catalog.openingBox : ctx.catalog.box.clone().expandByScalar(0.11);
+        const poses = [fitBox(ctx.camera, openingBox, openingRect, new THREE.Vector3(0.72, 0.6, 0.8), desktop ? 0.92 : 0.82, desktop ? ctx.catalog.openingPoints : null)];
+        poses[0].drift = 0.5;
+        ctx.catalog.stages.forEach((instances, index) => {
+            const rect = desktop ? viewportRect({ left: Math.min(470, window.innerWidth * 0.38), right: 60 }) : viewportRect({ top: 82, bottom: Math.min(window.innerHeight * 0.43, 310) });
+            const box = boundsOfInstances(instances, true);
+            if (index >= 2) box.expandByScalar(index === 4 ? 0.012 : 0.035);
+            poses.push(fitBox(ctx.camera, box, rect, directions[index], 0.72));
         });
-
-        // 装配完成机位（移动端拉远，注视点下移让机身落在底部抽屉上方的可见区）
-        const home = v(0.5, 0.38, 0.5);
-        const homeTarget = v(0, 0.09, 0);
-        if (!desktop) {
-            home.multiplyScalar(1.35);
-            homeTarget.y = -0.08;
-        }
-        poses.push({ pos: home, target: homeTarget, drift: 0.6 });
+        this.homePose = fitBox(ctx.camera, ctx.catalog.box, viewportRect({ top: desktop ? 285 : 280, bottom: 80 }), new THREE.Vector3(0.85, 0.65, 1), 0.88, pointsOfInstances(ctx.catalog.instances, true));
+        poses.push(this.homePose, this.homePose);
         this.poses = poses;
-        this.homePose = poses[poses.length - 1];
     }
 
-    // probe（视口中心的文档位置）→ 相邻关键帧插值
     samplePose(probe) {
-        const m = this.metrics;
-        const centers = [m.hero.center, ...m.stages.map(s => s.center), m.interactive.center];
-        const poses = this.poses;
-        const out = { pos: new THREE.Vector3(), target: new THREE.Vector3(), drift: 1 };
-
-        if (probe <= centers[0]) {
-            out.pos.copy(poses[0].pos); out.target.copy(poses[0].target); out.drift = poses[0].drift;
-            return out;
-        }
-        for (let i = 0; i < centers.length - 1; i++) {
-            if (probe <= centers[i + 1] || i === centers.length - 2) {
-                const t = smoothstep(clamp01((probe - centers[i]) / (centers[i + 1] - centers[i])));
-                out.pos.lerpVectors(poses[i].pos, poses[i + 1].pos, t);
-                out.target.lerpVectors(poses[i].target, poses[i + 1].target, t);
-                out.drift = THREE.MathUtils.lerp(poses[i].drift, poses[i + 1].drift, t);
-                return out;
+        const centers = [this.metrics.hero.center, ...this.metrics.stages.map(stage => stage.center), this.metrics.complete.center, this.metrics.interactive.center];
+        if (probe <= centers[0]) return this.poses[0];
+        for (let index = 0; index < centers.length - 1; index++) {
+            if (probe <= centers[index + 1] || index === centers.length - 2) {
+                const t = smoothstep(clamp01((probe - centers[index]) / (centers[index + 1] - centers[index])));
+                return { pos: new THREE.Vector3().lerpVectors(this.poses[index].pos, this.poses[index + 1].pos, t), target: new THREE.Vector3().lerpVectors(this.poses[index].target, this.poses[index + 1].target, t), drift: THREE.MathUtils.lerp(this.poses[index].drift, this.poses[index + 1].drift, t) };
             }
         }
-        return out;
+        return this.homePose;
     }
 
-    // ── 各阶段零件归位进度：窗口内 scrub + 组内级联 stagger ──
-    // 同时算出每个零件的 presence：hero 里全体悬浮可见，离开 hero 后未到
-    // 装配顺序的零件淡出，临近自己阶段的装配窗口前再淡入，归位后常驻
     updateAssembly(sp) {
-        const { ctx } = this;
-        if (!ctx.parts.length) return;
+        if (!this.ctx.catalog) return;
         const vh = this.metrics.vh;
-        const probe = sp + vh * 0.5;
-        const staggerSpan = 0.45;
-        let count = 0;
-        const heroF = clamp01(1 - (probe - this.metrics.hero.center) / vh);
-
-        this.metrics.stages.forEach((s, i) => {
-            const ws = s.center - vh * 0.6;
-            const raw = clamp01((probe - ws) / (vh * 0.85));
-            const approach = clamp01((probe - (ws - vh * 0.35)) / (vh * 0.35));
-            const parts = ctx.stageParts[i];
-            const n = parts.length;
-            for (let j = 0; j < n; j++) {
-                const stagger = n > 1 ? (j / n) * staggerSpan : 0;
-                const t = smoothstep(clamp01(raw * (1 + staggerSpan) - stagger));
-                parts[j].userData.assemble = t;
-                parts[j].userData.presence = Math.max(heroF, approach, t);
-                count += t;
-            }
+        const probe = sp + vh / 2;
+        const heroPresence = clamp01(1 - (probe - this.metrics.hero.center) / vh);
+        this.metrics.stages.forEach((stage, index) => {
+            const start = stage.center - vh * 0.7;
+            const raw = clamp01((probe - start) / (vh * 0.7));
+            const approach = clamp01((probe - (start - vh * 0.35)) / (vh * 0.35));
+            const instances = this.ctx.catalog.stages[index];
+            instances.forEach((instance, j) => {
+                instance.assemble = assemblyProgress(raw, j, instances.length);
+                instance.presence = Math.max(heroPresence, approach, instance.assemble);
+            });
         });
-        this.assembledCount = count;
-    }
-
-    updateHud() {
-        if (!this.ctx.parts.length) return;
-        const n = Math.round(this.assembledCount || 0);
-        if (n !== this.lastCount) {
-            this.lastCount = n;
-            this.hudCounter.textContent = `${String(n).padStart(3, '0')} / ${this.totalParts}`;
-        }
-    }
-
-    updateRail(probe) {
-        const m = this.metrics;
-        const centers = [m.hero.center, ...m.stages.map(s => s.center)];
-        let active = 0;
-        centers.forEach((c, i) => { if (probe >= c - m.vh * 0.3) active = i; });
-        this.ticks.forEach((el, i) => el.classList.toggle('active', i === active));
+        this.assembledCount = completedCount(this.ctx.catalog.instances);
     }
 
     setMode(next) {
         if (this.mode === next) return;
         this.mode = next;
-        const { ctx } = this;
-        const interactiveMode = next === 'interactive';
-        document.body.classList.toggle('interactive-mode', interactiveMode);
-        ctx.controls.enabled = interactiveMode;
+        const interactive = next === 'interactive';
+        document.body.classList.toggle('interactive-mode', interactive);
+        this.ctx.controls.enabled = interactive;
+        this.ctx.canvas.style.touchAction = interactive ? 'none' : 'pan-y';
+        this.hudMode.textContent = interactive ? 'INTERACTIVE MODE' : 'ASSEMBLY MODE';
+        this.rail.inert = interactive;
+        if (interactive) this.ctx.controls.target.copy(this.curTarget);
+        this.ctx.interactive.onModeChange(interactive);
+    }
 
-        if (interactiveMode) {
-            ctx.controls.target.copy(this.curTarget);
-            ctx.canvas.style.touchAction = 'none';
-            this.hudMode.textContent = 'INTERACTIVE\u00a0MODE';
-            // 交接：从叙事机位平滑拉到整机全景，避免停在阶段特写里
-            const home = this.poses ? this.poses[this.poses.length - 1]
-                : { pos: new THREE.Vector3(0.5, 0.38, 0.5), target: new THREE.Vector3(0, 0.09, 0) };
-            if (ctx.interactive) ctx.interactive.flyTo(home.pos, home.target, 1.1);
-        } else {
-            ctx.canvas.style.touchAction = 'pan-y';
-            this.hudMode.textContent = 'ASSEMBLY\u00a0MODE';
-            // 回到叙事：收起手动爆炸与选中态
-            ctx.ui.explodeTarget = 0;
-            ctx.ui.explodeProgress = 0;
-            document.getElementById('btn-explode').textContent = '爆炸视图';
-            if (ctx.interactive) {
-                ctx.interactive.isExploded = false;
-                ctx.interactive.clearSelection();
-            }
-            document.getElementById('info-panel').classList.add('hidden');
-        }
+    returnToAssembly() {
+        this.setMode('narrative');
+        this.goToPage(this.metrics.complete.top);
     }
 
     update(dt) {
-        if (!this.metrics) return;
         const { ctx } = this;
+        if (!this.metrics) return;
         const vh = this.metrics.vh;
-
-        // 平滑滚动（scrub 手感）
-        const k = 1 - Math.exp(-dt * 7);
-        this.scroll += (window.scrollY - this.scroll) * k;
+        this.scroll += (window.scrollY - this.scroll) * (ctx.reducedMotion ? 1 : 1 - Math.exp(-dt * 7));
         const sp = this.scroll;
-
-        // 模式判定（带回差，防止边界附近来回抖动）：
-        // 交互区占据视口 75% 切入交互模式，回退到 45% 以下才回到叙事
         const top = this.metrics.interactive.top;
-        const wantInteractive = this.mode === 'interactive'
-            ? sp > top - vh * 0.45
-            : sp > top - vh * 0.25;
-        this.setMode(wantInteractive ? 'interactive' : 'narrative');
-
+        const active = this.mode === 'interactive' ? sp > top - vh * 0.25 : sp > top - vh * 0.05;
+        this.setMode(active ? 'interactive' : 'narrative');
+        const powerCenter = this.metrics.stages[4].center;
+        const probePower = sp + vh / 2;
+        ctx.ui.powerFocus = this.mode === 'narrative' ? powerFocusAt(probePower, powerCenter, vh) : 0;
         this.updateAssembly(sp);
-        this.updateHud();
-
+        if (ctx.catalog && this.assembledCount !== this.lastCount) {
+            this.lastCount = this.assembledCount;
+            this.hudCounter.textContent = String(this.lastCount).padStart(3, '0') + ' / ' + this.totalParts;
+        }
+        this.cards.forEach((card, index) => {
+            const position = this.cardPositions[index];
+            const y = position.top - window.scrollY;
+            const visible = y >= 78 && y + position.height <= vh - 24;
+            card.classList.toggle('in', visible);
+            card.inert = !visible;
+        });
+        const banner = document.querySelector('.complete-banner');
+        const bannerY = this.metrics.complete.top - window.scrollY + banner.offsetTop;
+        banner.classList.toggle('in', this.assembledCount === this.totalParts && bannerY >= 76 && bannerY + banner.offsetHeight <= vh - 24);
+        const probe = sp + vh / 2;
+        let activeTick = 0;
+        [this.metrics.hero.center, ...this.metrics.stages.map(stage => stage.center)].forEach((center, index) => { if (probe >= center - vh * 0.25) activeTick = index; });
+        this.ticks.forEach((tick, index) => {
+            tick.classList.toggle('active', index === activeTick);
+            if (index === activeTick) tick.setAttribute('aria-current', 'step');
+            else tick.removeAttribute('aria-current');
+        });
+        this.powerLabel.hidden = true;
         if (this.mode !== 'narrative' || !this.poses) return;
-
-        // ── 相机：关键帧插值 + 呼吸式环绕摆动（有界，不离机位）+ 鼠标视差 ──
-        const probe = sp + vh * 0.5;
         const pose = this.samplePose(probe);
-
         this.driftTime += dt;
-        const sway = Math.sin(this.driftTime * Math.PI * 2 / 20) * 0.16 * pose.drift;
-        const cos = Math.cos(sway);
-        const sin = Math.sin(sway);
-        const rel = pose.pos.clone().sub(pose.target);
-        const desired = new THREE.Vector3(
-            pose.target.x + rel.x * cos - rel.z * sin,
-            pose.pos.y,
-            pose.target.z + rel.x * sin + rel.z * cos
-        );
-
+        const sway = ctx.reducedMotion ? 0 : Math.sin(this.driftTime * Math.PI * 2 / 20) * 0.08 * pose.drift;
+        const relative = pose.pos.clone().sub(pose.target);
+        const desired = new THREE.Vector3(pose.target.x + relative.x * Math.cos(sway) - relative.z * Math.sin(sway), pose.pos.y, pose.target.z + relative.x * Math.sin(sway) + relative.z * Math.cos(sway));
         this.par.x += (this.par.tx - this.par.x) * (1 - Math.exp(-dt * 4));
         this.par.y += (this.par.ty - this.par.y) * (1 - Math.exp(-dt * 4));
-        const viewDir = pose.target.clone().sub(desired).normalize();
-        const right = new THREE.Vector3().crossVectors(viewDir, new THREE.Vector3(0, 1, 0)).normalize();
-        const dist = desired.distanceTo(pose.target);
-        desired.addScaledVector(right, this.par.x * dist * 0.06);
-        desired.y += -this.par.y * dist * 0.04;
-
-        const ck = 1 - Math.exp(-dt * 5);
-        ctx.camera.position.lerp(desired, ck);
-        this.curTarget.lerp(pose.target, ck);
+        if (!ctx.reducedMotion && !ctx.isMobile) {
+            const right = new THREE.Vector3().crossVectors(pose.target.clone().sub(desired), new THREE.Vector3(0, 1, 0)).normalize();
+            desired.addScaledVector(right, this.par.x * relative.length() * 0.025);
+            desired.y -= this.par.y * relative.length() * 0.02;
+        }
+        const damping = ctx.reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
+        ctx.camera.position.lerp(desired, damping);
+        this.curTarget.lerp(pose.target, damping);
         ctx.camera.lookAt(this.curTarget);
-
-        this.updateRail(probe);
+        const battery = ctx.catalog.types.get('电池')?.instances[0];
+        if (ctx.ui.powerFocus > .85 && battery?.assemble >= .999) {
+            ctx.camera.updateMatrixWorld(true);
+            const projected = battery.points.map(point => point.clone().project(ctx.camera));
+            const x = (battery.box.getCenter(new THREE.Vector3()).project(ctx.camera).x + 1) * document.documentElement.clientWidth / 2;
+            const y = Math.max(...projected.map(point => (1 - point.y) * vh / 2)) + 20;
+            this.powerLabel.style.left = `${x}px`;
+            this.powerLabel.style.top = `${y}px`;
+            this.powerLabel.hidden = false;
+        }
     }
+}
+
+
+// Preserve the current chapter and its progress when viewport height changes.
+export function mapScrollBetweenLayouts(y, before, after) {
+    if (y >= before.at(-1)) return after.at(-1);
+    for (let index = 1; index < before.length; index++) {
+        if (y <= before[index]) {
+            const progress = clamp01((y - before[index - 1]) / (before[index] - before[index - 1]));
+            return THREE.MathUtils.lerp(after[index - 1], after[index], progress);
+        }
+    }
+    return 0;
+}
+
+
+/** The cutaway is fully gone before the separate completed-aircraft chapter. */
+export function powerFocusAt(probe, center, viewportHeight) {
+    const enter = smoothstep(clamp01((probe - (center - viewportHeight * .7)) / (viewportHeight * .35)));
+    const exit = smoothstep(clamp01((probe - (center + viewportHeight * .2)) / (viewportHeight * .7)));
+    return Math.round(enter * (1 - exit) * 1000) / 1000;
 }

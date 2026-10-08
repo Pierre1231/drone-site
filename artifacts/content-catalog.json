@@ -1,0 +1,349 @@
+{
+  "instances": 231,
+  "types": 38,
+  "categories": 12,
+  "parts": [
+    {
+      "originalName": "6x3 prop",
+      "name": "螺旋桨",
+      "description": "安装在电机输出端的桨叶。原模型名称中的 6×3 保留作工程标识，不作为已核实的尺寸规格。",
+      "measure": false,
+      "count": 4,
+      "category": "桨叶",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-010-001-PN",
+      "name": "桨叶固定帽",
+      "description": "位于桨叶上方的固定件，用于固定桨叶。源模型将其纳入电机装配组；它是电机的配套零件，不代表电机主体。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-001-SC",
+      "name": "电机部件 01",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-001-UE",
+      "name": "电机部件 02",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-002-LE",
+      "name": "电机部件 03",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-003-CR",
+      "name": "电机部件 04",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-004-WC",
+      "name": "电机部件 05",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-005-MR",
+      "name": "电机部件 06",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-006-RW",
+      "name": "电机部件 07",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-040-007-CM",
+      "name": "电机部件 08",
+      "description": "属于源模型的 EMax Motor 电机装配组，每组电机包含一件同型部件。具体部件名称尚未确认，可通过模型位置和工程编号辨认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-050-001-BH",
+      "name": "电机轴承部件 01",
+      "description": "属于源模型的电机轴承装配组，每组电机包含两件同型部件；具体部件名称保留待工程确认。",
+      "measure": false,
+      "count": 8,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-050-002-BC",
+      "name": "电机轴承部件 02",
+      "description": "属于源模型的电机轴承装配组，每组轴承包含两件同型部件；具体部件名称保留待工程确认。",
+      "measure": false,
+      "count": 16,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "01000A-050-004-SW",
+      "name": "电机部件 09",
+      "description": "属于源模型的电机装配组，每组电机包含一件同型部件；具体部件名称保留待工程确认。",
+      "measure": false,
+      "count": 4,
+      "category": "电机",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "hex nuts, style 1-grades ab gb_GB_FASTENER_NUT_SNAB1 M3-N",
+      "name": "M3 六角螺母",
+      "description": "与螺钉配合锁定连接位置，属于紧固件分类。",
+      "measure": false,
+      "count": 6,
+      "category": "紧固件",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "hexagon socket button head screws gb_GB_SOCKET_TYPE7 M3X6-C",
+      "name": "M3×6 圆头内六角螺钉",
+      "description": "模型标注为 M3×6 的紧固件，用于连接机架与安装部件。",
+      "measure": false,
+      "count": 72,
+      "category": "紧固件",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "hexagon socket button head screws gb_GB_SOCKET_TYPE7 M3X10-N",
+      "name": "M3×10 圆头内六角螺钉",
+      "description": "模型标注为 M3×10 的紧固件，用于连接机架与安装部件。",
+      "measure": false,
+      "count": 6,
+      "category": "紧固件",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "Intel_RealSense_Depth_Camera_D435",
+      "name": "D435 深度相机",
+      "description": "机身前方的双目深度视觉部件，通过底座与支架固定在整机上。",
+      "measure": true,
+      "count": 1,
+      "category": "深度相机与安装件",
+      "stage": "视觉感知"
+    },
+    {
+      "originalName": "Nano_and_Xavier_Carrier",
+      "name": "计算平台载板",
+      "description": "为计算模组提供接口承载与安装位置，与模组组成一套平台。",
+      "measure": true,
+      "count": 1,
+      "category": "计算模组与载板",
+      "stage": "航电核心"
+    },
+    {
+      "originalName": "px4飞控",
+      "name": "飞行控制板",
+      "description": "负责飞行姿态控制的航电部件。原模型使用 PX4 标识，具体硬件型号尚未确认。",
+      "measure": false,
+      "count": 1,
+      "category": "飞控",
+      "stage": "航电核心"
+    },
+    {
+      "originalName": "TX2_NX",
+      "name": "TX2 NX 计算模组",
+      "description": "机载计算平台的计算核心，与载板共同承担视觉及任务计算。",
+      "measure": true,
+      "count": 1,
+      "category": "计算模组与载板",
+      "stage": "航电核心"
+    },
+    {
+      "originalName": "六角螺柱",
+      "name": "六角螺柱",
+      "description": "用于层间支撑与连接的六角柱状部件。",
+      "measure": false,
+      "count": 8,
+      "category": "支柱",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "分电板",
+      "name": "分电板",
+      "description": "连接能源输入与用电部件，承担机载电源分配。",
+      "measure": false,
+      "count": 1,
+      "category": "分电板",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "摄像头底座",
+      "name": "摄像头底座",
+      "description": "承接相机安装结构，将视觉组件连接到机架。",
+      "measure": false,
+      "count": 1,
+      "category": "深度相机与安装件",
+      "stage": "视觉感知"
+    },
+    {
+      "originalName": "摄像头支架",
+      "name": "摄像头支架",
+      "description": "固定相机位置，与底座共同组成视觉组件的安装结构。",
+      "measure": false,
+      "count": 1,
+      "category": "深度相机与安装件",
+      "stage": "视觉感知"
+    },
+    {
+      "originalName": "机架底座",
+      "name": "机架底座",
+      "description": "机架主体的底部承载结构，为其他结构与系统提供安装基础。",
+      "measure": false,
+      "count": 1,
+      "category": "机架",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "机架顶板",
+      "name": "机架顶板",
+      "description": "机架主体上方的板件，与支柱及底座组成分层安装空间。",
+      "measure": false,
+      "count": 1,
+      "category": "机架",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "电池",
+      "name": "电池",
+      "description": "整机的能源部件，置于电池仓内，由挡板结构固定。",
+      "measure": true,
+      "count": 1,
+      "category": "电池与固定件",
+      "stage": "能源系统"
+    },
+    {
+      "originalName": "电池仓",
+      "name": "电池仓",
+      "description": "容纳电池并提供其在机身上的安装位置。",
+      "measure": false,
+      "count": 1,
+      "category": "电池与固定件",
+      "stage": "能源系统"
+    },
+    {
+      "originalName": "电池挡板",
+      "name": "电池挡板",
+      "description": "围绕电池仓布置的固定部件，整机包含三件同型挡板。",
+      "measure": false,
+      "count": 3,
+      "category": "电池与固定件",
+      "stage": "能源系统"
+    },
+    {
+      "originalName": "电调",
+      "name": "电子调速器",
+      "description": "接收控制指令并调节电机驱动，与对应的无刷电机配合工作。",
+      "measure": false,
+      "count": 4,
+      "category": "电调",
+      "stage": "动力系统"
+    },
+    {
+      "originalName": "盖板",
+      "name": "盖板",
+      "description": "覆盖机身局部安装区域的板件，属于机架主体结构。",
+      "measure": false,
+      "count": 1,
+      "category": "机架",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "起落架",
+      "name": "起落架",
+      "description": "支撑整机落地的结构，整机包含两件同型起落架。",
+      "measure": false,
+      "count": 2,
+      "category": "起落架",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "起落架杆",
+      "name": "起落架杆",
+      "description": "与起落架共同组成落地支撑结构。",
+      "measure": false,
+      "count": 2,
+      "category": "起落架",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "铜柱M3_6",
+      "name": "M3×6 铜柱",
+      "description": "模型标注为 M3×6 的短铜柱，用于局部安装间距支撑。",
+      "measure": false,
+      "count": 4,
+      "category": "支柱",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "铜柱M3_15",
+      "name": "M3×15 铜柱",
+      "description": "模型标注为 M3×15 的铜柱，用于分层结构连接与支撑。",
+      "measure": false,
+      "count": 4,
+      "category": "支柱",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "铜柱M3_20",
+      "name": "M3×20 铜柱",
+      "description": "模型标注为 M3×20 的铜柱，用于分层结构连接与支撑。",
+      "measure": false,
+      "count": 4,
+      "category": "支柱",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "铝柱",
+      "name": "铝柱",
+      "description": "模型标注为铝柱的层间支撑部件，用于维持板件间距。",
+      "measure": false,
+      "count": 32,
+      "category": "支柱",
+      "stage": "机架骨架"
+    },
+    {
+      "originalName": "铝柱 30",
+      "name": "铝柱 30",
+      "description": "原模型标注为铝柱 30 的支撑件，具体尺寸含义以工程源文件为准。",
+      "measure": false,
+      "count": 4,
+      "category": "支柱",
+      "stage": "机架骨架"
+    }
+  ]
+}

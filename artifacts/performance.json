@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-08",
+  "environment": "Codex in-app browser, one active renderer, viewport simulation; not a physical phone",
+  "method": "120 requestAnimationFrame intervals, completed whole-model interactive view; renderer counters aggregated per frame; baseline HEAD 69441b8 in isolated copy with counters only",
+  "samples": [
+    {
+      "version": "baseline",
+      "viewport": [
+        1440,
+        900
+      ],
+      "fps": 26.1,
+      "p95Ms": 45.7,
+      "calls": 894,
+      "triangles": 10588469
+    },
+    {
+      "version": "modified",
+      "viewport": [
+        1440,
+        900
+      ],
+      "fps": 30.3,
+      "p95Ms": 39.0,
+      "calls": 608,
+      "triangles": 7055032
+    },
+    {
+      "version": "baseline",
+      "viewport": [
+        393,
+        852
+      ],
+      "fps": 27.5,
+      "p95Ms": 46.7,
+      "calls": 862,
+      "triangles": 10572325
+    },
+    {
+      "version": "modified",
+      "viewport": [
+        393,
+        852
+      ],
+      "fps": 47.8,
+      "p95Ms": 31.4,
+      "calls": 592,
+      "triangles": 7054046
+    }
+  ],
+  "limitations": [
+    "Short samples vary with host load, idle camera and browser capture",
+    "Desktop 60fps observation target was not achieved in this environment",
+    "Phone 30fps requires physical-device verification",
+    "These samples are not production field telemetry"
+  ]
+}

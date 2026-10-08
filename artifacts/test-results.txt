@@ -1,0 +1,25 @@
+✔ actual GLB counts, category and stage totals use logical instances (4.479333ms)
+✔ motor classification follows the source EMax assembly, including bearings and prop caps (0.442834ms)
+✔ every model name has readable metadata and one category/stage (0.9475ms)
+✔ same-type quantities distinguish components from systems (0.200667ms)
+✔ assembly counts reach 231, reverse to zero and are independent of materials (0.911583ms)
+✔ picking any material selects the entire logical instance (5.433958ms)
+✔ cached assembled envelope and measurements survive explosion offsets (0.319333ms)
+✔ all envelope corners fit unobstructed desktop, drawer and narrow viewports (1.468917ms)
+✔ pointer drags, cancellations and multi-touch do not select a part (0.491209ms)
+✔ reduced motion applies focus immediately without a camera animation (0.281541ms)
+✔ viewport height changes preserve chapter progress and viewer entry (0.176417ms)
+✔ fullscreen rejection shows feedback and actual events synchronize the button (0.52525ms)
+✔ close framing respects strongly offset visible areas, including near corners (0.4675ms)
+✔ desktop Hero fits all cached scattered mesh envelopes to the right of its text (6.748583ms)
+✔ loading the model after entering viewer mode still applies whole-model framing (2.239417ms)
+✔ power cutaway reveals the battery and restores native materials and shadows (0.353833ms)
+✔ power cutaway is confined to Stage 05 and reverses with scrolling (0.260667ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 296.606708
