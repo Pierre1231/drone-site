@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {CF_STEPS,cfPart,pose,loomOpacity,smooth} from './ljj-steps.js?v=5';
-export * from './ljj-steps.js?v=5';
+import {CF_STEPS,cfPart,pose,loomOpacity,smooth} from './ljj-steps.js?v=cuav';
+export * from './ljj-steps.js?v=cuav';
 
 const vec=(...a)=>new THREE.Vector3(...a);
 const home=()=>vec(.52,.58,1);
@@ -71,7 +71,7 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=5');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=cuav');
                 scene.updateMatrixWorld(true);
                 for(const node of [...scene.children]) {
                     const loom=!!node.userData.loom;
@@ -212,7 +212,8 @@ export function createLab(Base) {
         selectConnection(id) { this.openPart(id); }
         focusSelection() {
             const stage=cfPart(this.selectedPart)?.stage;
-            this.fitCurrentStep(false,stage===undefined?null:vec(...CF_STEPS[stage].view));
+            const view=this.selectedPart==='px4飞控' ? vec(.73,1,.42) : null;
+            this.fitCurrentStep(false,view || (stage===undefined?null:vec(...CF_STEPS[stage].view)));
         }
         resetView() {
             this.detail=false;

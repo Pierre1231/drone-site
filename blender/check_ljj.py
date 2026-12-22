@@ -84,3 +84,8 @@ for o in sc.objects:
     if o.type=='MESH': o.hide_render=o.name not in ['WRJ-Nano_and_Xavier_Carrier','WRJ-TX2_NX']
 render('carrier',(0,0,127),(.25,.24,.36),148)
 render('module',(0,0,123),(-.16,.11,-.42),145)
+
+for o in sc.objects:
+    if o.type=='MESH': o.hide_render=o.name!='WRJ-px4飞控'
+render('cuav-top',(0,1.5,77),(.001,0,.45),124)
+render('cuav-case',(0,1.5,77),(.34,-.24,.33),124)

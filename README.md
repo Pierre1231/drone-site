@@ -25,7 +25,7 @@ blender -b --python-exit-code 1 -P blender/build_ljj.py
 blender -b --python-exit-code 1 -P blender/check_ljj.py
 ```
 
-计算模组和载板沿用原始 CAD 轮廓及接口，材质参考 [Jetson TX2 NX](https://www.waveshare.com/wiki/Jetson_TX2_NX) 和 [Seeed A203 V2](https://files.seeedstudio.com/wiki/reComputer/A203-V2-Carrier-Board-Specification.pdf)。[电调布局](https://savobajic.ca/projects/personal/esc/)、[分电板](https://holybro.com/products/pixhawk-4-power-module-pm07) 和 [软包电池](https://alofthobbies.com/products/tattu-3s-2300mah-45c-xt60) 仅作外观参考。电池标签、飞控外壳、插座及路径为教学示意，具体料号、极性、稳压与电气连接未经实机核对，请勿按图接电。
+计算模组和载板沿用原始 CAD 轮廓及接口，材质参考 [Jetson TX2 NX](https://www.waveshare.com/wiki/Jetson_TX2_NX) 和 [Seeed A203 V2](https://files.seeedstudio.com/wiki/reComputer/A203-V2-Carrier-Board-Specification.pdf)。[电调布局](https://savobajic.ca/projects/personal/esc/)、[分电板](https://holybro.com/products/pixhawk-4-power-module-pm07) 和 [软包电池](https://alofthobbies.com/products/tattu-3s-2300mah-45c-xt60) 仅作外观参考。飞控按 [CUAV X7+ Pro 官方外观与尺寸图](https://www.cuav.net/x7-plus-pro/) 重建，保留原 CAD 键名 px4飞控。外形标称 77 × 45.5 × 39 mm，与原始模型包络吻合。具体机型待实机确认。电池标签、插座及路径为教学示意，具体料号、极性、稳压与电气连接未经实机核对，请勿按图接电。
 
 线束在关联组件归位后淡入，拆解时隐藏。检查脚本核对装配位线束与两端组件的几何接触、不同线束之间以及与选定结构件之间的相交情况。电池包宽度按托盘留隙收窄约 0.5 mm。脚本还对电池、桨叶、飞控和顶板各取 11 个运动位置核对相关结构。未模拟线束内部单根导线之间的接触或动态受力。
 
@@ -50,7 +50,7 @@ blender -b --python-exit-code 1 -P blender/check_ljj.py
 - `js/narrative.js`：滚动装配、完成镜头及章节位置保持。
 - `js/interactive.js`：分类 → 零件、画布拾取、爆炸/重置、返回装配和响应式抽屉。
 
-模型实际数据：231 个逻辑实例、38 种零件、12 类、292 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
+模型实际数据：231 个逻辑实例、38 种零件、12 类、294 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
 
 ## 校验
 

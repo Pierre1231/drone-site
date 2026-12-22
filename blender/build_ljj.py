@@ -169,50 +169,95 @@ for y in (60,72):
 label('POWER',(0,82,66.58),2.8)
 shape((0,50,68.2),(13,5,3.4),ivory,.25)
 finish('分电板',append=True)
-# Flight controller shell, port bank, direction marker and fasteners.
-shape((0,1,98.1),(36,56,.45),ic,.2)
-label('PX4',(0,2,98.36),7.6)
-# Recessed contact rows, moulded keys and status lenses.
-for sign in (-1,1):
-    for i,name in enumerate(['GPS','CAN','I2C','USB'] if sign<0 else ['TELEM','RC','AUX','SPI']):
-        y=-14+i*10.2
-        x=sign*14.6
-        shape((x,y,98.65),(5.7,9.45,1.25),rubber,.35)
-        shape((x,y,99.48),(5,8.7,2.14),ivory,.22)
-        shape((x,y,100.54),(3.75,7.6,.1),ic)
-        shape((x-sign*2.3,y,100.61),(.95,3,.48),ivory,.1)
-        for k in range(6):
-            shape((x+sign*.52,y-3+k*1.2,100.67),(1.35,.38,.25),gold)
-        label(name,(sign*10.15,y,98.38),1.46,ink,sign*pi/2)
-    for y in (-21,22):
-        for j in range(5):
-            shape((sign*(5+j*1.22),y,98.34),(.53,2,.12),rubber)
-for j,m in enumerate([amber,green,blue]):
-    shape((-3+j*3,17,98.43),(1.5,0,.29),rubber,.1,roundpart=True)
-    shape((-3+j*3,17,98.63),(1,0,.28),m,.09,roundpart=True)
-label('STATUS',(0,21,98.38),1.65)
-label('FLIGHT CONTROL',(0,-5,98.36),1.8)
+# CUAV X7+ Pro. Derived from CUAV's dimension drawing; the old CAD key
+# remains stable so the original placement and part catalogue still match.
+alloy=material('Satin aluminium','c5c7cc',.52,.32)
+chrome=material('Machined lip','dadde3',.92,.17)
+shell=material('CUAV graphite','303136',.12,.44)
+jade=material('Keyed headers','269e67',.06,.38)
+pit=material('Recess','0e1014',0,.63)
+def loft(cx,cy,rings):
+    prev=None
+    for z,w,h,r,m in rings:
+        ring=[]
+        for n,(sx,sy) in enumerate([(1,1),(-1,1),(-1,-1),(1,-1)]):
+            for k in range(9):
+                a=(n+k/8)*pi/2
+                ring.append(bm.verts.new((cx+sx*(w/2-r)+r*math.cos(a),cy+sy*(h/2-r)+r*math.sin(a),z)))
+        if prev is None: paint([bm.faces.new(ring[::-1])],m)
+        else:
+            for j in range(len(ring)):
+                paint([bm.faces.new([prev[j-1],prev[j],ring[j],ring[j-1]])],m)
+        prev=ring
+    paint([bm.faces.new(prev)],m)
+loft(0,1.5,[(59,44.7,76.2,2.6,ic),(59.4,45.5,77,3,shell),
+    (60,45.5,77,3,shell),(60.16,45.32,76.82,3,pit),(60.3,45.5,77,3,shell),
+    (68.5,45.5,77,3,shell),(69.05,44.5,76,2.5,shell)])
+loft(0,-24.1,[(68,45.5,25.8,3,shell),(71,45.5,25.8,3,shell),(71.5,44.6,25,2.6,shell)])
+loft(0,27.6,[(68,45.5,24.8,2,shell),(77.9,45.5,24.8,2,shell),(78.5,44.6,23.8,1.6,shell)])
+loft(0,-1.6,[(68.8,37.2,37.2,4,foil),(74.7,37.2,37.2,4,alloy),
+    (74.87,37,37,3.9,foil),(75,37.2,37.2,4,alloy),(95.5,37.2,37.2,4,alloy),
+    (96.65,37,37,4,chrome),(97,36.1,36.1,3.8,chrome),(98,35.1,35.1,3.3,alloy)])
+def graphic(coords,m,z=98.024):
+    f=bm.faces.new([bm.verts.new((-v,u-1.6,z)) for u,v in coords])
+    f.normal_update()
+    if f.normal.z<0: f.normal_flip()
+    paint([f],m)
+graphic([(-17,-12),(-16,-13),(17,-14.4),(17,14.4),(-16,13),(-17,12)],tin,98.01)
+graphic([(-14,0),(-10,-1.85),(-10,1.85)],ic)
+graphic([(-7.8,3.6),(-5.4,3.6),(-3.9,1.7),(-5.1,.2)],ic)
+graphic([(-7.8,-3.6),(-5.45,-3.6),(-3.7,-1.45),(-1.94,-3.6),(.3,-3.6),(-2.6,0),(.32,3.6),(-2,3.6)],ic)
+graphic([(1,3.6),(7.2,3.6),(7.2,2.2),(3.2,-3.6),(.85,-3.6),(4.6,2),(0,2)],ic)
+label('+',(0,8.2,98.05),5.7,ic,pi/2)
+label('/// Pro',(5.7,-1.3,98.05),2.55,ic,pi/2)
+# Socket walls and keys on the lower front shelf.
+def header(x,y,n,name,rotate=False):
+    a=pi/2 if rotate else 0
+    w=n*1.24+2.25
+    def block(u,v,z,d,m,b=0):
+        shape((x+u*math.cos(a)-v*math.sin(a),y+u*math.sin(a)+v*math.cos(a),z),d,m,b,a)
+    block(0,0,71.52,(w+1,5.28,.3),pit,.12)
+    block(0,0,71.75,(w,4.36,.6),jade,.23)
+    block(0,0,72.06,(w-1,3.45,.08),onyx)
+    for s in [-1,1]:
+        block(0,s*1.92,72.4,(w,.54,1.6),jade,.12)
+        block(s*(w/2-.3),0,72.4,(.6,4,1.6),jade,.11)
+    block(0,-1.49,72.64,(2.6,.66,.58),jade,.12)
+    for j in range(n): block((j-(n-1)/2)*1.24,.54,72.29,(.42,1.35,.5),tin,.06)
+    label(name,(x-3.35,y,71.58) if rotate else (x,y-3,71.58),1.12,ink,pi/2 if rotate else pi)
+for x,name in [(-15,'TELEM1'),(0,'UART4'),(15,'TELEM2')]: header(x,-31.7,6,name)
+for x,name in [(-18.4,'CAN2'),(-12.2,'CAN1'),(12.2,'I2C2'),(18.4,'I2C1')]:
+    header(x,-24.25,4,name,True)
+header(0,-24.25,10,'GPS & SAFETY')
+# Rear 15 by 3 servo bank and separate recessed power connectors.
+shape((0,28.4,78.46),(40.5,17.4,.19),pit,.09)
+for j in range(15):
+    x=(j-7)*2.54
+    label('M'+str(j) if j else 'RC',(x,18.62,78.58),1.18,ink,pi/2)
+    for y in [23.6,26.14,28.68]:
+        shape((x,y,78.68),(2.44,2.44,.62),rubber,.13)
+        shape((x,y,80.15),(.61,.61,2.89),gold,.09)
+for x,n in [(-12.9,6),(0,4),(12.9,6)]:
+    shape((x,33.76,78.7),(n*1.48+2,4.6,.6),ic,.18)
+    shape((x,33.76,79.01),(n*1.48+1,3.6,.07),pit)
+    for k in range(n): shape((x+(k-(n-1)*.5)*1.4,33.76,79.22),(.39,1.34,.48),tin)
+for x,name in [(13,'Power A'),(0,'CAN1'),(-13,'Power C')]:
+    label(name,(x,40.04,75.1),1.72,ink,pi,pi/2)
 for s in (-1,1):
-    if s==1:
-        arrow=bm.faces.new([bm.verts.new((x,y,98.39)) for x,y in
-            [(0,-21),(5.7,-13),(3.7,-13),(0,-18.3),(-3.7,-13),(-5.7,-13)]])
-        paint([arrow],ink)
-    for y in (-23,25):
-        shape((s*15,y,98.55),(1.55,0,.4),tin,.1,roundpart=True)
-        shape((s*15,y,98.76),(1.5,.31,.08),ic)
-        shape((s*15,y,98.76),(.31,1.5,.08),ic)
-# An output header needs a continuous shelf even when the loom is hidden.
-shape((0,31.3,96.25),(36.8,12.8,3.35),ic,.65)
-shape((0,34,97.8),(35.8,6.4,.39),onyx,.16)
-for i in range(4):
-    x=-13.5+9*i
-    shape((x,34,98.9),(8,5,2.3),ivory,.28)
-    shape((x,34,100.06),(6.7,3,.1),rubber)
-    for k in range(5): shape((x-2.4+k*1.2,34,100.15),(.42,2,.25),gold)
-    label('OUT '+str(i+1),(x,28,98.38),1.42)
-shape((0,38,92),(10,6,5),ivory,.5)
-shape((-18,-30,94),(7,8,6),ivory,.45)
-finish('px4飞控',append=True)
+    label('CUAV',(s*22.78,32,75.2),3.14,ink,s*pi/2,pi/2)
+    for y in (-26,22):
+        shape((s*22.74,y,63.3),(.17,2.55,2.55),tin,.08)
+        shape((s*22.85,y,63.3),(.1,1.46,.4),ic)
+    for y,name in [(-4.2,'USB' if s>0 else 'ADC'),(8,'RSSI' if s>0 else 'SPI5')]:
+        shape((s*22.74,y,63.2),(.23,8.5,3.55),tin,.1)
+        shape((s*22.89,y,63.2),(.15,7.9,2.94),pit,.07)
+        shape((s*22.98,y,63.2),(.07,5.4,.63),ic)
+        label(name,(s*22.8,y,66.45),1.43,ink,s*pi/2,pi/2)
+for x,name in [(-13,'I2C3'),(0,'DSU7'),(13,'I2C4')]:
+    shape((x,-37,63.4),(8,.1,3.9),pit)
+    shape((x,-37.07,63.4),(6.8,.08,2.6),green)
+    label(name,(x,-37.08,66.8),1.3,ink,0,pi/2)
+finish('px4飞控')
 # Each ESC uses arm-local coordinates. x points to the motor.
 for i,(sx,sy) in enumerate([(-1,1),(1,1),(-1,-1),(1,-1)]):
     a=atan2(sy,sx)
@@ -263,17 +308,19 @@ for i,(sx,sy) in enumerate([(-1,1),(1,1),(-1,-1),(1,-1)]):
         lead(path,1.1,m)
         part(-11.8,d*4,62.25,(3,2.7,1.35),tin,.52)
     finish('Supply'+str(i),['分电板','电调'])
-    x=sx*(13.5 if sy>0 else 4.5)
-    shape((x,34,100.72),(5,3.4,1.54),ivory,.26)
-    shape((x,35.6,101.46),(2.75,1,.65),ivory,.16)
+    x=([1,4,2,3][i]-7)*2.54
+    shape((x,26.14,82),(2.46,7.54,6.36),rubber,.28)
+    for y in (23.6,28.68):
+        shape((x,y,85.2),(1.58,1.62,.18),pit)
     # Transport a normal along a shared centreline so the two jackets do
     # not exchange sides at the elbow. Smoothly turn towards the plug pins.
     from mathutils import Quaternion
     from mathutils.geometry import interpolate_bezier
     pts=list(map(Vector,[pt(-11.8,0,62),pt(-14,0,69),(sx*32.62,sy*46,72),
-        (sx*27.62,sy*30,76),(sx*25.62,sy*27,93),
-        (sx*18.62,30,102) if sy>0 else (sx*15.62,14,103),
-        (x+.62,31,102) if sy>0 else (x+.62,26,104),(x+.62,34,99.85)]))
+        (sx*26,37,80) if sy>0 else (sx*26,-16,80),
+        (sx*24,31,86) if sy>0 else (sx*24,14,86),
+        (sx*20,29,90) if sy>0 else (sx*19,22,93),
+        (x+sx*2,26.14,91 if sy>0 else 96),(x,26.14,84.8)]))
     dirs=[(pts[min(t+1,7)]-pts[max(t-1,0)]).normalized() for t in range(8)]
     path=[]
     for t in range(7):
@@ -284,10 +331,10 @@ for i,(sx,sy) in enumerate([(-1,1),(1,1),(-1,-1),(1,-1)]):
     normals=[Vector((-sy,sx,0)).normalized()]
     for u,v in zip(tangents,tangents[1:]):
         normals.append(u.rotation_difference(v)@normals[-1])
-    target=Vector((1,0,0))
+    target=Vector((0,1,0))
     if normals[-1].dot(target)<0: target.negate()
     turn=atan2(normals[-1].cross(target).dot(tangents[-1]),normals[-1].dot(target))
-    offsets=[Quaternion(v,turn*t/(len(path)-1))@n*.64 for t,(v,n) in enumerate(zip(tangents,normals))]
+    offsets=[Quaternion(v,turn*t/(len(path)-1))@n*(.64+1.9*max(0,(t-len(path)+8)/7)) for t,(v,n) in enumerate(zip(tangents,normals))]
     for sign,m in [(-1,rubber),(1,ivory)]:
         lead([p+sign*d for p,d in zip(path,offsets)],.47,m)
     finish('Signal'+str(i),['飞控','电调'])
@@ -315,7 +362,8 @@ shape((14,85,39.4),(7,4,.65),ivory,.18)
 finish('Pack',['电池','分电板'])
 for i in range(4):
     x=-2.4+i*1.6
-    lead([(x,50,69),(x,45,73),(x,44,90),(x,40,92)],.64,[red,rubber,amber,ivory][i])
+    lead([(x,50,69),(x,48,79),(x+5,44,88),(x+12.9,38,88),(x+12.9,33.76,82)],.64,[red,rubber,amber,ivory][i])
+shape((12.9,33.76,81),(10,4.7,4.4),ic,.38)
 finish('Regulated',['飞控','分电板'])
 # Side harness to the avionics deck.
 shape((8,86,68),(7,4,3.4),ivory,.3)
@@ -324,7 +372,8 @@ for k,m in enumerate([red,rubber]):
 shape((-5,47,135),(8,7,6.5),amber,.6)
 finish('CarrierPower',['分电板','计算平台'])
 for k,m in enumerate([ivory,rubber,amber]):
-    lead([(-19,-31,94+k*1.45),(-25,-39,95+k*1.45),(-10+k*1.6,-63,99),(-7+k*1.6,-70,110),(-10+k*1.6,-62,124),(-19-k*1.6,-46,127)],.63,m)
+    lead([(-16.5+k*1.5,-31.7,76),(-16.5+k*1.5,-39,88),(-10+k*1.6,-63,99),(-7+k*1.6,-70,110),(-10+k*1.6,-62,124),(-19-k*1.6,-46,127)],.63,m)
+shape((-15,-31.7,74.8),(8,3.6,5),ivory,.24)
 shape((-21,-46,127),(8,5,4),ivory,.4)
 finish('Telemetry',['飞控','计算平台'])
 lead([(44,-23,168),(52,-23,168),(54,-28,153),(46,-31,139),(32,-31,134),(25,-31,133)],1.65,rubber)

@@ -1,9 +1,10 @@
-import {classify, PART_META} from './data.js';
+import {classify, PART_META} from './data.js?v=cuav';
 
 export const CF_SPECS = [
     {label:'机型',value:'WRJ-LJJ'}, {label:'零件',value:'231 件'}, {label:'线束',value:'17 组'}
 ];
 export const CF_SOURCES = [
+    {label:'CUAV X7+ Pro',href:'https://www.cuav.net/x7-plus-pro/'},
     {label:'Jetson',href:'https://www.waveshare.com/wiki/Jetson_TX2_NX'},
     {label:'分电板',href:'https://holybro.com/products/pixhawk-4-power-module-pm07'},
     {label:'旧版滚动展示',href:'./ljj-scroll.html'}
@@ -11,7 +12,7 @@ export const CF_SOURCES = [
 const rows = [
     ['机架','底架与起落架','辨认底板、电池仓和四个电机安装位。','底板承载动力系统，起落架在下方留出电池空间。',[.52,.69,1],['底板',0,0,58],['起落架',-58,-75,22]],
     ['动力','电机与电调','每个电调通过三根相线连接一台电机。','分电板把电力分到四个电调。沿机臂查看红黑线和黑色三相线。',[.18,1,.36],['电调',56,-56,62],['分电板',0,72,67]],
-    ['飞控','飞控与信号线','沿黑白线查看飞控与四个电调的连接。','飞控根据传感器数据调整电机指令，电调负责驱动电机。',[.08,1,.25],['飞控',0,0,98],['信号线',-28,30,77]],
+    ['飞控','飞控与信号线','沿黑白线查看飞控与四个电调的连接。','以 CUAV X7+ Pro 为参考。银色上盖朝上，绿色插座在机头一端，黑白线接到后部排针。',[.08,1,.25],['飞控',0,0,98],['信号线',-28,30,77]],
     ['顶板','支柱与防护圈','合上顶板，检查线束是否避开支柱。','上下防护圈由铝柱连接。拆解后可以从侧面观察层间空间。',[.48,.53,1],['顶板',0,0,110],['支柱',-38,-38,84]],
     ['视觉','计算平台与相机','查看 TX2 NX 模组、载板和双目相机。','相机采集深度信息，载板为计算模组提供电源和数据接口。',[.8,.38,1],['相机',0,-24,170],['载板',-20,19,127]],
     ['电池','电池与主电源线','从底部观察电池仓和黄色插头。','粗线连接分电板，旁边的白色小插头是电池平衡接口。',[1,-.36,-.49],['电池',0,0,38],['主电源',0,98,42]],
@@ -41,7 +42,7 @@ export const CF_STEPS=rows.map(([tab,title,subtitle,detail,view,...marks],i)=>({
 }));
 export const CF_PARTS=CF_STEPS.flatMap(step=>step.parts.map(id=>({
     id,label:PART_META[id].name,shortLabel:PART_META[id].name,category:classify(id),
-    role:PART_META[id].description,install:step.detail,fact:step.note,stage:step.id,quantity:0
+    role:PART_META[id].description,install:step.detail,fact:id==='px4飞控' ? 'CUAV 标称 77 × 45.5 × 39 mm，103 g。机上具体型号待确认。' : step.note,stage:step.id,quantity:0
 }))).concat(CF_CONNECTIONS.map(c=>({
     ...c,category:'线束',quantity:0,role:rows[c.stage][3],install:rows[c.stage][2],fact:CF_STEPS[c.stage].note
 })));
