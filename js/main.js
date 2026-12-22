@@ -184,7 +184,7 @@ function startViewer() {
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
-    loader.load('assets/ljj.glb?v=cuav', (gltf) => {
+    loader.load('assets/ljj.glb?v=x7-loom2', (gltf) => {
         try {
         const model = gltf.scene;
 

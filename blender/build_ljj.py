@@ -41,7 +41,8 @@ for name,colors in [('TX2',[onyx,ic,ic,gold,ic,ic,foil]),('Carrier',[])]:
 bpy.data.materials['Carrier-接口金属壳'].user_remap(tin)
 
 def start():
-    global bm,mats
+    global bm,mats,strands
+    strands=[]
     bm=bmesh.new()
     mats=[]
 def paint(faces,m):
@@ -94,7 +95,9 @@ def lead(points,r,m):
     for x,p in zip(sp.bezier_points,points):
         x.co=p
         x.handle_left_type=x.handle_right_type='AUTO'
+    first=len(bm.verts)
     curve(c,(0,0,0),m)
+    strands.extend((first,len(bm.verts)))
 def finish(name,ends=None,append=False):
     if ends:
         o=objects.new(name,bpy.data.meshes.new(name))
@@ -110,6 +113,7 @@ def finish(name,ends=None,append=False):
     for m in mats: me.materials.append(m)
     bm.normal_update()
     bm.to_mesh(me)
+    if ends: me["strand_ranges"]=strands
     bm.free()
     o.data=me
     start()
@@ -284,7 +288,18 @@ for i,(sx,sy) in enumerate([(-1,1),(1,1),(-1,-1),(1,-1)]):
             part(-8.7+k*1.5,side*4.5,61.95,(.9,1.3,.62),cap)
     for y in (-4,0,4): part(11.8,y,61.64,(3.2,3.2,.66),gold,.25)
     for y in (-4,4): part(-11.8,y,61.64,(3.2,3.2,.66),gold,.25)
-    part(-11.8,0,61.64,(3,2,.66),tin,.18)
+    # Two separate solder islands on the control side of each ESC.
+    for sign in (-1,1):
+        part(-11.8,sign*.66,61.59,(2.72,1.12,.54),gold,.15)
+        part(-11.8,sign*.66,61.95,(2.15,1.02,.58),tin,.23)
+    for y in (-6.1,6.1):
+        for x in (-2.1,2.4,6.9):
+            part(x,y,61.41,(1.5,.39,.14),tin)
+            part(x,y,61.52,(.89,.42,.22),cap)
+    for x in (-9.6,9.95):
+        for y in (-5.8,0,5.8):
+            shape(pt(x,y,61.39),(.23,0,.1),gold,roundpart=True)
+            shape(pt(x,y,61.45),(.12,0,.06),pit,roundpart=True)
     label('E'+str(i+1),pt(-6,0,62.75),1.9,ink,a)
     finish('电调'+(f'.{i:03}' if i else ''))
     for j in (-1,0,1):
@@ -300,18 +315,20 @@ for i,(sx,sy) in enumerate([(-1,1),(1,1),(-1,-1),(1,-1)]):
     finish('Phase'+str(i),['电机','电调'])
     for j,m in enumerate([red,rubber]):
         y=(68 if sy>0 else 55)+5*j
-        d=(2*j-1)*sx
+        d=(2*j-1)*sx*(-sy)
         path=[pt(-11.8,d*4,62),pt(-16,d*4,63.6)]
         if sy<0:
-            path.extend([(sx*31,-46,65) if j==0 else (sx*46,-30,66),(sx*(29+5*j),-26,65),(sx*(28+3*j),4,63),(sx*(29+3*j),37,66)])
+            path.extend([(sx*31,-46,65) if j==0 else (sx*46,-30,66),(sx*(27+7*j),-26,65),(sx*(27+5*j),-12,64+j),(sx*(28+3.6*j),4,63),(sx*(29+3*j),37,66)])
         path.extend([(sx*24,y,69),(sx*15,y,67.6)])
-        lead(path,1.1,m)
+        lead(path,.96,m)
         part(-11.8,d*4,62.25,(3,2.7,1.35),tin,.52)
     finish('Supply'+str(i),['分电板','电调'])
     x=([1,4,2,3][i]-7)*2.54
     shape((x,26.14,82),(2.46,7.54,6.36),rubber,.28)
-    for y in (23.6,28.68):
+    for y in (23.6,26.14,28.68):
         shape((x,y,85.2),(1.58,1.62,.18),pit)
+        if y!=26.14: shape((x,y,85.28),(1.33,1.33,.16),foil,.06)
+    shape((x,22.39,82.5),(1.25,.32,2.7),ic,.14)
     # Transport a normal along a shared centreline so the two jackets do
     # not exchange sides at the elbow. Smoothly turn towards the plug pins.
     from mathutils import Quaternion
@@ -335,8 +352,13 @@ for i,(sx,sy) in enumerate([(-1,1),(1,1),(-1,-1),(1,-1)]):
     if normals[-1].dot(target)<0: target.negate()
     turn=atan2(normals[-1].cross(target).dot(tangents[-1]),normals[-1].dot(target))
     offsets=[Quaternion(v,turn*t/(len(path)-1))@n*(.64+1.9*max(0,(t-len(path)+8)/7)) for t,(v,n) in enumerate(zip(tangents,normals))]
-    for sign,m in [(-1,rubber),(1,ivory)]:
-        lead([p+sign*d for p,d in zip(path,offsets)],.47,m)
+    # The transported normal may reverse between arms. Assign by the
+    # *physical* pin, not by the sign of the local frame. Leave + empty.
+    for sign in (-1,1):
+        ground=sign*target.y>0
+        wire=[p+sign*d for p,d in zip(path,offsets)]
+        wire[-1]=Vector((x,28.68 if ground else 23.6,84.85))
+        lead(wire,.47,rubber if ground else ivory)
     finish('Signal'+str(i),['飞控','电调'])
 # Battery leads loop beyond the back lip of the lower frame.
 for side,m in [(-1,red),(1,rubber)]:
@@ -353,27 +375,59 @@ for y in (94,103):
     for side in (-1,1):
         for j in range(4): shape((side*8,y-2.4+j*1.6,42),(.46,.65,5),amber,.2)
 shape((0,98.5,42),(15,.7,7),ic)
+# Balance pigtail is intentionally parked, with the terminals recessed.
 for i in range(4):
-    lead([(10+i,52,38),(12+i,62,37),(11+i*2,75,37),(11+i*2,82,37)],.55,red if i==3 else rubber)
+    lead([(9.6+i*1.32,51.6,38),(11+i*1.5,62,37),(11+i*2,75,37),(11+i*2,83,37)],.47,red if i==3 else rubber)
     shape((11+i*2,88,37),(1.65,.23,2.45),ic)
     shape((11+i*2,88.15,37),(1.04,.19,1.04),tin)
 shape((14,85,37),(10,6,4.4),ivory,.35)
 shape((14,85,39.4),(7,4,.65),ivory,.18)
+for x in (10,18): shape((x,85,39.7),(.64,5,1.55),ivory,.16)
+for x in (11,13,15,17): shape((x,82,37),(1.6,1.1,2.35),ivory,.25)
+for x in (-1,1):
+    shape((x*7.8,98.5,42),(1.1,1.5,7.84),amber,.3)
+    for y in (92,105): shape((x*5,y,46.03),(2.5,.24,.21),wrap)
+shape((0,103,37.94),(11.2,4.1,.22),amber,.09)
+label('XT60',(0,103,37.817),2.35,ic,pi,pi)
+# Strain relief and a low-profile keeper for the unplugged balance tail.
+shape((11.6,52.9,38),(6.2,2.94,2.56),rubber,.56)
+shape((5,72,44.02),(4.6,3.2,.68),wrap,.27)
+shape((5,72,39.99),(4.6,3.2,.68),wrap,.27)
+for x in (2.97,7.03): shape((x,72,42),(.68,3.2,4.04),wrap,.25)
+shape((12,72,38.12),(10.4,3.2,.67),wrap,.24)
+shape((12,72,36.07),(10.4,3.2,.67),wrap,.24)
+for x in (7.03,16.95): shape((x,72,37.11),(.67,3.2,2.11),wrap,.24)
+shape((7.03,72,39.06),(.67,3.2,2.43),wrap,.26)
 finish('Pack',['电池','分电板'])
-for i in range(4):
-    x=-2.4+i*1.6
-    lead([(x,50,69),(x,48,79),(x+5,44,88),(x+12.9,38,88),(x+12.9,33.76,82)],.64,[red,rubber,amber,ivory][i])
-shape((12.9,33.76,81),(10,4.7,4.4),ic,.38)
+# CUAV drawing in plan view: increasing X follows the six Power A
+# positions from the two grounds through the sense pair to the two feeds.
+shape((12.9,33.76,81),(10.54,4.7,4.4),ic,.38)
+shape((12.9,36.1,81.8),(5.6,.88,1.9),rubber,.27)
+shape((0,50,70.65),(11.6,4.3,2.5),ivory,.32)
+for k,m in enumerate([rubber,rubber,ivory,amber,red,red]):
+    u=k-2.5
+    x=u*1.4
+    shape((12.9+x,33.76,83.15),(1.14,1.5,.23),pit,.09)
+    shape((x,50,71.9),(1.14,1.48,.23),ic,.09)
+    lead([(x,50,71),(x,50,78),(3+x,47+u*.82,86+u*.65),
+          (10+x,40+u*.82,90+u*.65),(12.9+x,33.76,88),(12.9+x,33.76,82.7)],.42,m)
 finish('Regulated',['飞控','分电板'])
 # Side harness to the avionics deck.
 shape((8,86,68),(7,4,3.4),ivory,.3)
 for k,m in enumerate([red,rubber]):
-    lead([(7+k*2,86,69),(7+k*2,79,80),(3+k*2,72,95),(1+k*2,67,110),(-5+k*2,59,130),(-6+k*2,47,135)],1,m)
+    lead([(6.7+k*2.6,86,69),(6.7+k*2.6,79,80),(2.7+k*2.6,72,95),(.7+k*2.6,67,110),(-5.3+k*2.6,59,130),(-6.3+k*2.6,47,135)],.94,m)
 shape((-5,47,135),(8,7,6.5),amber,.6)
 finish('CarrierPower',['分电板','计算平台'])
-for k,m in enumerate([ivory,rubber,amber]):
-    lead([(-16.5+k*1.5,-31.7,76),(-16.5+k*1.5,-39,88),(-10+k*1.6,-63,99),(-7+k*1.6,-70,110),(-10+k*1.6,-62,124),(-19-k*1.6,-46,127)],.63,m)
+# Three populated positions of the six-way TELEM1 shell: TX, RX, GND.
 shape((-15,-31.7,74.8),(8,3.6,5),ivory,.24)
+shape((-15,-33.55,75.2),(4,.8,2.5),ivory,.19)
+for j in range(6):
+    x=-15+(j-2.5)*1.24
+    shape((x,-31.7,77.29),(.98,1.25,.11),pit)
+for k,(pin,m) in enumerate([(2,ivory),(3,amber),(6,rubber)]):
+    x=-15+(pin-3.5)*1.24
+    lead([(x,-31.7,76.6),(x,-34,85),(-18+k*1.9,-45,91),
+          (-10+k*1.9,-63,99),(-7+k*1.9,-70,110),(-10+k*1.9,-62,124),(-23+k*1.9,-46,127)],.48,m)
 shape((-21,-46,127),(8,5,4),ivory,.4)
 finish('Telemetry',['飞控','计算平台'])
 lead([(44,-23,168),(52,-23,168),(54,-28,153),(46,-31,139),(32,-31,134),(25,-31,133)],1.65,rubber)

@@ -5,6 +5,7 @@ export const CF_SPECS = [
 ];
 export const CF_SOURCES = [
     {label:'CUAV X7+ Pro',href:'https://www.cuav.net/x7-plus-pro/'},
+    {label:'X7+ Pro 接口图',href:'https://www.cuav.net/wp-content/uploads/images/product/controller/x7-plus-pro/x7-plus-pro-pinouts.webp'},
     {label:'Jetson',href:'https://www.waveshare.com/wiki/Jetson_TX2_NX'},
     {label:'分电板',href:'https://holybro.com/products/pixhawk-4-power-module-pm07'},
     {label:'旧版滚动展示',href:'./ljj-scroll.html'}
@@ -40,11 +41,17 @@ export const CF_STEPS=rows.map(([tab,title,subtitle,detail,view,...marks],i)=>({
     parts:Object.keys(PART_META).filter(id=>stageOf(id)===i),
     connections:CF_CONNECTIONS.filter(c=>c.stage===i||i===6).map(c=>c.id)
 }));
+const wireRoles={
+    Signal:'后排 M1–M4 白线接信号，黑线接地。电机顺序仅作示意。',
+    Regulated:'Power A 为六针模拟电源口。两根地线、两根采样线和两根稳压供电线。',
+    Telemetry:'前侧 TELEM1 使用 2、3、6 脚，分别为 TX、RX、地。载板端为示意。',
+    Pack:'黄色 XT60 连接主电源。白色平衡插头收在主线旁，保持未插接。'
+};
 export const CF_PARTS=CF_STEPS.flatMap(step=>step.parts.map(id=>({
     id,label:PART_META[id].name,shortLabel:PART_META[id].name,category:classify(id),
     role:PART_META[id].description,install:step.detail,fact:id==='px4飞控' ? 'CUAV 标称 77 × 45.5 × 39 mm，103 g。机上具体型号待确认。' : step.note,stage:step.id,quantity:0
 }))).concat(CF_CONNECTIONS.map(c=>({
-    ...c,category:'线束',quantity:0,role:rows[c.stage][3],install:rows[c.stage][2],fact:CF_STEPS[c.stage].note
+    ...c,category:'线束',quantity:0,role:wireRoles[c.id]??rows[c.stage][3],install:rows[c.stage][2],fact:CF_STEPS[c.stage].note
 })));
 export const cfPart=id=>CF_PARTS.find(part=>part.id===id);
 export const cfStep=index=>CF_STEPS[index];
@@ -53,8 +60,8 @@ export const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 // Subassemblies share one reversible clock. The last fraction seats the wires.
 export function pose(phase,stage,layer,spread) {
     const progress=stage===0?1:smooth((phase-stage+1-layer*.34)/.55);
-    return {offset:1-progress+progress*spread,alpha:smooth(progress*3)};
+    return {offset:1-progress+progress*smooth((spread-.2)/.8),alpha:smooth(progress*3)};
 }
 export function loomOpacity(phase,stage,spread) {
-    return smooth((phase-stage+.1)*10)*(1-smooth(spread*12));
+    return smooth((phase-stage+.1)*10)*(1-smooth(spread/.2));
 }

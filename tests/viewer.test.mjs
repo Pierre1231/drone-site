@@ -42,7 +42,7 @@ const fixture = modelFixture();
 
 test('actual GLB counts, category and stage totals use logical instances', () => {
     const { catalog, meshes } = fixture;
-    assert.equal(meshes.length, 294);
+    assert.equal(meshes.length, 298);
     assert.equal(catalog.total, 231);
     assert.equal(catalog.types.size, 38);
     assert.equal(catalog.categories.size, 12);
@@ -626,6 +626,10 @@ test('LJJ stroke reverses and wires withdraw before parts move',async()=>{
         assert.equal(forward[0].alpha,0);
         for(const t of frames) {
             if(loomOpacity(t,stage,0)>0) assert.equal(sample(t).offset,0);
+        }
+        for(let i=0;i<=100;i++) {
+            const spread=i/100;
+            if(loomOpacity(stage,stage,spread)>0) assert.equal(pose(stage,stage,1,spread).offset,0);
         }
         assert.equal(loomOpacity(stage,stage,1),0);
         assert.equal(loomOpacity(stage,stage,0),1);

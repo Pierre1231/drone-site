@@ -1,4 +1,4 @@
-import bpy,os
+import bpy,os,bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath('assets/ljj.blend'))
@@ -29,6 +29,58 @@ assert len(bundles)==17
 for name,ends in contacts.items():
     assert ends==set(bpy.data.objects[name]['loom']),(name,ends)
 print('Passed endpoint and clearance checks for',len(bundles),'bundles')
+# Read the actual tube end rings from the saved mesh, in millimetres.
+def check_strands(o):
+    mesh=o.data
+    ranges=list(mesh['strand_ranges'])
+    # Bevels reorder vertices. Match tube components by ring count, excluding
+    # the two separate eight-vertex fill caps Blender adds to each curve.
+    sizes=[b-a-16 for a,b in zip(ranges[::2],ranges[1::2])]
+    ends=[]
+    bm=bmesh.new()
+    bm.from_mesh(o.data)
+    bm.transform(o.matrix_world)
+    wires=[]
+    for v in bm.verts:
+        if v.tag: continue
+        todo=[v]; v.tag=True; pts=[]
+        while todo:
+            vert=todo.pop()
+            pts.append(vert)
+            for e in vert.link_edges:
+                u=e.other_vert(vert)
+                if not u.tag: u.tag=True; todo.append(u)
+        if len(pts) not in sizes: continue
+        faces={f for p in pts for f in p.link_faces}
+        pts.sort(key=lambda p:p.index)
+        caps=[sum((p.co for p in row),Vector())*125 for row in (pts[:8],pts[-8:])]
+        idx={p:i for i,p in enumerate(pts)}
+        tree=BVHTree.FromPolygons([p.co for p in pts],[[idx[p] for p in f.verts] for f in faces])
+        for j,other in enumerate(wires):
+            assert not tree.overlap(other),(o.name,j,len(wires))
+        wires.append(tree)
+        ends.append((mesh.materials[next(iter(faces)).material_index].name,*caps))
+    bm.free()
+    return ends
+
+black,white,yellow,red='Black silicone','Socket','Connector','Red silicone'
+def pin(lead,color,xyz,end=2):
+    assert lead[0]==color and (lead[end]-Vector(xyz)).length<.01,(lead,color,xyz)
+counts=dict(Phase=3,Supply=2,Signal=2,Pack=8,Regulated=6,CarrierPower=2,Telemetry=3,DepthUSB=1)
+for name in bundles:
+    leads=check_strands(bpy.data.objects[name])
+    assert len(leads)==counts[name.rstrip('0123456789')],name
+    if name.startswith('Signal'):
+        channel=(1,4,2,3)[int(name[-1])]
+        for lead,(color,y) in zip(sorted(leads,key=lambda l:l[2].y),[(white,23.6),(black,28.68)]):
+            pin(lead,color,((channel-7)*2.54,y,84.85))
+    elif name=='Regulated':
+        for i,color in enumerate([black,black,white,yellow,red,red]):
+            pin(leads[i],color,(9.4+i*1.4,33.76,82.7))
+    elif name=='Telemetry':
+        for lead,color,n in zip(leads,[white,yellow,black],[2,3,6]):
+            pin(lead,color,(-15+(n-3.5)*1.24,-31.7,76.6),1)
+print('Passed strand clearance and X7 connector registration checks')
 def moving_surface(o,delta):
     return BVHTree.FromPolygons([o.matrix_world@v.co+delta for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
 def sample(moving,fixed,axis):
@@ -70,16 +122,18 @@ def render(name,at,delta,width):
     cam.rotation_euler=(-Vector(delta)).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=os.path.abspath('artifacts/ljj/'+name+'.png')
     bpy.ops.render.render(write_still=True)
+render('telem1',(-13,-34,79),(-.13,-.36,.18),46)
 render('stack',(0,18,87),(.25,.32,.14),255)
 for o in sc.objects:
     if o.type=='MESH' and (o.get('part_name') in ['TX2_NX','Nano_and_Xavier_Carrier','Intel_RealSense_Depth_Camera_D435'] or o.name in ['DepthUSB','Telemetry','CarrierPower']): o.hide_render=True
+render('rear-ports',(0,29,84),(-.06,.29,.31),65)
 render('power',(0,32,73),(.065,-.11,.45),189)
 render('flight',(0,4,93),(.08,-.19,.4),106)
 render('esc',(56,56,62),(-.14,.21,.37),59)
 render('tail',(0,76,60),(-.22,.35,.1),167)
 for o in sc.objects:
-    if o.type=='MESH': o.hide_render=o.name not in ['Pack','WRJ-电池']
-render('pack',(0,19,40),(.32,.07,.27),195)
+    if o.type=='MESH': o.hide_render=o.name not in ['Pack','WRJ-电池','WRJ-分电板']
+render('pack',(0,40,51),(.32,.10,.22),224)
 for o in sc.objects:
     if o.type=='MESH': o.hide_render=o.name not in ['WRJ-Nano_and_Xavier_Carrier','WRJ-TX2_NX']
 render('carrier',(0,0,127),(.25,.24,.36),148)

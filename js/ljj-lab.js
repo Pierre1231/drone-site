@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {CF_STEPS,cfPart,pose,loomOpacity,smooth} from './ljj-steps.js?v=cuav';
-export * from './ljj-steps.js?v=cuav';
+import {CF_STEPS,cfPart,pose,loomOpacity,smooth} from './ljj-steps.js?v=x7-loom2';
+export * from './ljj-steps.js?v=x7-loom2';
 
 const vec=(...a)=>new THREE.Vector3(...a);
 const home=()=>vec(.52,.58,1);
@@ -64,6 +64,7 @@ export function createLab(Base) {
             this.phase=0;
             this.spread=0;
             this.isolate=0;
+            this.endpoints=new Set();
             this.cutaway=0;
             this.controls.addEventListener('change',()=>{
                 const near=this.camera.position.distanceTo(this.controls.target)<.32;
@@ -71,7 +72,7 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=cuav');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=x7-loom2');
                 scene.updateMatrixWorld(true);
                 for(const node of [...scene.children]) {
                     const loom=!!node.userData.loom;
@@ -148,17 +149,30 @@ export function createLab(Base) {
             const distance=Math.abs(this.phase-this.currentStep);
             this.spread=travel(this.spread,Number(this.exploded && !distance),tick*1.85);
             if (!this.spread) this.phase=travel(old,this.currentStep,tick*(1.48+Math.min(4,distance)*1.12));
-            const arrived=this.selectedPart && this.phase>=cfPart(this.selectedPart).stage-.35;
+            const part=cfPart(this.selectedPart);
+            const arrived=part && (part.color ? this.phase>=part.stage && !this.spread : this.phase>=part.stage-.35);
             this.isolate=travel(iso,arrived?1:0,tick*4);
             const prevCut=this.cutaway;
             this.cutaway=travel(prevCut,Number(this.currentStep===5&&!this.exploded),tick*3);
             if(!this.dirty && prevCut===this.cutaway && old===this.phase && spread===this.spread && iso===this.isolate) return;
             this.dirty=false;
-            const separation=smooth(this.spread);
+            const separation=this.spread;
             const focus=smooth(this.isolate);
             if(this.selectedPart || !focus) {
                 this.highlighted=this.selectedPart;
                 this.isolatedNode=this.selectedNode;
+                if(this.contextId!==this.highlighted || this.contextNode!==this.selectedNode) {
+                    this.contextId=this.highlighted;
+                    this.contextNode=this.selectedNode;
+                    this.endpoints.clear();
+                    for(const wire of this.items) {
+                        if(!wire.loom || wire.id!==this.highlighted || (this.selectedNode && wire.node!==this.selectedNode)) continue;
+                        for(const end of this.items) {
+                            if(!end.loom && wire.node.userData.loom.includes(cfPart(end.id).category)
+                                && wire.box.intersectsBox(end.box)) this.endpoints.add(end);
+                        }
+                    }
+                }
             }
             const picks=[];
             for(const item of this.items) {
@@ -170,7 +184,7 @@ export function createLab(Base) {
                 const selected=this.highlighted===id && (!this.isolatedNode || this.isolatedNode===node);
                 if (!selected && (cutaway.has(id)||id.includes('M3X10-N')||id.startsWith('hex nuts')))
                     amount*=1-.89*smooth(this.cutaway);
-                if (this.highlighted && !selected) amount*=1-focus;
+                if (this.highlighted && !selected && !this.endpoints.has(item)) amount*=1-focus;
                 // Copper windings and internal cores account for 2.6M triangles.
                 // Their external housings remain visible at overview distances.
                 if (interior.has(id) && (!this.near || this.highlighted) && !selected) amount=0;
@@ -212,7 +226,8 @@ export function createLab(Base) {
         selectConnection(id) { this.openPart(id); }
         focusSelection() {
             const stage=cfPart(this.selectedPart)?.stage;
-            const view=this.selectedPart==='px4飞控' ? vec(.73,1,.42) : null;
+            const view=({px4飞控:vec(.73,1,.42),Signal:vec(.18,1,-.65),
+                Regulated:vec(.42,.85,-1),Telemetry:vec(-.7,.33,1)})[this.selectedPart];
             this.fitCurrentStep(false,view || (stage===undefined?null:vec(...CF_STEPS[stage].view)));
         }
         resetView() {
