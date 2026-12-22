@@ -1,6 +1,6 @@
 # WRJ-LJJ 装配序列与零件目录
 
-静态 Three.js 展示站，保留五阶段滚动装配、现有模型与暗色橙色视觉。无需服务器端程序、数据库或打包工具。
+LJJ 与 Crazyflie 共用七步装配工作区。LJJ 依次展示机架、动力、飞控、顶板、视觉、电池和整机。原五阶段滚动版保留在 [ljj-scroll.html](./ljj-scroll.html)。无需服务器端程序、数据库或打包工具。
 
 ## 本地预览
 
@@ -16,6 +16,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## LJJ 电子组件与线束
 
+[整机](http://127.0.0.1:8765/index.html#assembled) · [从机架开始](http://127.0.0.1:8765/index.html)
+
 网页加载 `assets/ljj.glb`。原始 `assets/drone.glb` 保留为重建输入。在项目根目录运行以下命令可生成可编辑的 Blender 场景、网页模型与分层检查图。
 
 ```sh
@@ -25,7 +27,7 @@ blender -b --python-exit-code 1 -P blender/check_ljj.py
 
 计算模组和载板沿用原始 CAD 轮廓及接口，材质参考 [Jetson TX2 NX](https://www.waveshare.com/wiki/Jetson_TX2_NX) 和 [Seeed A203 V2](https://files.seeedstudio.com/wiki/reComputer/A203-V2-Carrier-Board-Specification.pdf)。[电调布局](https://savobajic.ca/projects/personal/esc/)、[分电板](https://holybro.com/products/pixhawk-4-power-module-pm07) 和 [软包电池](https://alofthobbies.com/products/tattu-3s-2300mah-45c-xt60) 仅作外观参考。电池标签、飞控外壳、插座及路径为教学示意，具体料号、极性、稳压与电气连接未经实机核对，请勿按图接电。
 
-线束在关联组件归位后淡入，拆解时隐藏。检查脚本核对装配位线束与两端组件的几何接触、不同线束之间以及与选定结构件之间的相交情况。未模拟线束内部单根导线之间的接触或动态受力。
+线束在关联组件归位后淡入，拆解时隐藏。检查脚本核对装配位线束与两端组件的几何接触、不同线束之间以及与选定结构件之间的相交情况。电池包宽度按托盘留隙收窄约 0.5 mm。脚本还对电池、桨叶、飞控和顶板各取 11 个运动位置核对相关结构。未模拟线束内部单根导线之间的接触或动态受力。
 
 ## Crazyflie 教学原型
 
@@ -37,7 +39,7 @@ blender -b --python-exit-code 1 -P blender/check_ljj.py
 
 桌面默认收起零件目录，把主要空间留给三维模型。悬停零件会显示名称和青色高亮，点击后在右侧显示介绍，选中零件使用琥珀色高亮。介绍不使用遮挡模型的弹窗，手机端介绍位于画布下方。标注默认关闭，可按需开启。`Esc` 取消选择，`F` 聚焦当前零件，`R` 恢复视角，左右方向键切换步骤。点击与拖动分别处理，多点触摸和隐藏零件不会误触发介绍。尺寸变化后会根据模型投影重新取景。
 
-`assets/crazyflie/crazyflie-detailed.blend` 是可继续编辑的源文件，保留材质、Cycles 灯光和摄影机。`blender/render_calibration.py` 输出整机俯视和裸板图，`blender/render_optional.py` 检查可选固定件，`blender/render_final.py` 复验最终保存资产。[模型校准记录](artifacts/crazyflie-calibration/CALIBRATION.md) 收录了渲染对照和重建步骤。本版 GLB 为 3,402,488 字节，包含 75,444 个独立网格三角面，复用后共 97,124 面。原来的 WRJ-LJJ 页面仍保留在 `/`，两者共享同一静态站点域名。
+`assets/crazyflie/crazyflie-detailed.blend` 是可继续编辑的源文件，保留材质、Cycles 灯光和摄影机。`blender/render_calibration.py` 输出整机俯视和裸板图，`blender/render_optional.py` 检查可选固定件，`blender/render_final.py` 复验最终保存资产。[模型校准记录](artifacts/crazyflie-calibration/CALIBRATION.md) 收录了渲染对照和重建步骤。本版 GLB 为 3,402,488 字节，包含 75,444 个独立网格三角面，复用后共 97,124 面。新版 WRJ-LJJ 工作区位于 `/`，两者共享同一静态站点域名。
 
 ## 数据与内容
 
@@ -48,7 +50,7 @@ blender -b --python-exit-code 1 -P blender/check_ljj.py
 - `js/narrative.js`：滚动装配、完成镜头及章节位置保持。
 - `js/interactive.js`：分类 → 零件、画布拾取、爆炸/重置、返回装配和响应式抽屉。
 
-模型实际数据：231 个逻辑实例、38 种零件、12 类、283 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
+模型实际数据：231 个逻辑实例、38 种零件、12 类、292 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
 
 ## 校验
 

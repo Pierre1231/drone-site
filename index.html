@@ -2,179 +2,149 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>WRJ-LJJ · 装配序列与零件目录</title>
-    <meta name="description" content="探索 WRJ-LJJ 防护圈四轴无人机：滚动浏览五阶段装配序列，在交互式 3D 目录中认识每一类结构与零件。">
-    <meta name="theme-color" content="#0a0a0b">
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="zh_CN">
-    <meta property="og:title" content="WRJ-LJJ · 一台机器的组成">
-    <meta property="og:description" content="从散件到整机，探索无人机的五阶段装配与交互式零件目录。">
-    <meta property="og:url" content="https://pierre1231.github.io/drone-site/">
-    <meta property="og:image" content="./assets/share-preview.jpg">
-    <meta property="og:image:width" content="1440">
-    <meta property="og:image:height" content="900">
-    <meta property="og:image:alt" content="WRJ-LJJ 无人机整机与零件目录">
-    <meta name="twitter:card" content="summary_large_image">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>WRJ-LJJ · 三维装配</title>
+    <meta name="description" content="WRJ-LJJ 防护圈四轴无人机三维装配与线束展示。">
+    <meta name="theme-color" content="#081016">
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./css/style.css?v=20261018-3">
+    <link rel="stylesheet" href="./css/crazyflie.css?v=20261222-28">
 </head>
-<body>
-    <div id="stage">
-        <canvas id="canvas" aria-label="WRJ-LJJ 三维结构；也可通过零件目录选择零件"></canvas>
-        <div id="power-label" hidden>电池 · 1 件</div>
-        <div id="vignette" aria-hidden="true"></div>
-        <div id="hud">
-            <span class="hud-corner tl"></span><span class="hud-corner tr"></span>
-            <span class="hud-corner bl"></span><span class="hud-corner br"></span>
-            <div class="hud-readout" id="hud-left">
-                <span class="hud-label">WRJ-LJJ</span><span class="hud-value" id="hud-mode">整机介绍</span>
-            </div>
-            <div class="hud-readout right" id="hud-right">
-                <span class="hud-label">ASSEMBLED</span><span class="hud-value accent" id="hud-counter">— / —</span>
-            </div>
-            <nav id="rail" aria-label="装配章节"></nav>
+<body class="cf-page" data-aircraft="ljj">
+    <header class="cf-topbar">
+        <div class="cf-brand">
+            <a class="cf-back" href="./crazyflie.html" aria-label="切换到 Crazyflie">←</a>
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M8 8L24 24M8 24L24 8"/><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/>
+            </svg>
+            <strong>WRJ <b>LJJ</b></strong>
         </div>
-    </div>
-
-    <div id="loading" role="status" aria-label="模型加载">
-        <div class="boot-box">
-            <div class="boot-head"><span class="boot-title">WRJ-LJJ // ASSEMBLY SEQUENCE</span><span class="boot-cursor"></span></div>
-            <div class="boot-lines" id="boot-lines">
-                <div class="boot-line">&gt; MOUNTING AIRFRAME DATA <span class="ok" id="boot-mount">...</span></div>
-                <div class="boot-line">&gt; DECODING DRACO STREAM <span id="boot-pct">0%</span></div>
-            </div>
-            <div class="boot-bar"><span id="boot-blocks"></span></div>
-            <div id="boot-error" hidden>
-                <p>模型暂时无法加载，请检查网络后重试。</p>
-                <button id="btn-reload" class="btn" type="button">重新加载</button>
-            </div>
-            <noscript><p>请启用 JavaScript，浏览装配动画与零件目录。</p></noscript>
+        <div class="cf-top-actions">
+            <button id="cf-toggle-parts" type="button" aria-expanded="false" aria-controls="cf-sidebar-content">零件目录</button>
+            <button id="cf-guide-toggle" type="button" aria-expanded="false" aria-controls="cf-guide">装配指南</button>
+            <button id="cf-reset" type="button" title="重新开始">重置</button>
         </div>
-    </div>
+    </header>
+    <main class="cf-shell">
+        <aside class="cf-sidebar" aria-label="零件目录">
+            <div id="cf-sidebar-content" class="cf-sidebar-content" inert>
+                <section class="cf-project-card">
+                    <div class="cf-spec-grid" id="cf-spec-grid"></div>
+                </section>
+                <div class="cf-section-heading"><span>零件</span><span id="cf-parts-count">—</span></div>
+                <div id="cf-part-list" class="cf-part-list"></div>
+            </div>
+        </aside>
 
-    <main id="scroll-content">
-        <section class="panel hero" id="sec-hero">
-            <div class="hero-inner">
-                <p class="eyebrow reveal"><span>WRJ-LJJ</span><span>ASSEMBLY SEQUENCE</span><span>QUAD PLATFORM</span></p>
-                <h1 class="display reveal"><span data-total-parts>—</span> 个零件，<br>一台机器。</h1>
-                <p class="sub reveal"><span>防护圈四轴</span><span>双目深度视觉</span><span>机载计算平台</span></p>
-            <a class="cross-lab-link reveal" href="./crazyflie.html">查看 Crazyflie 装配教学原型 →</a>
-            </div>
-            <button class="scroll-cue" id="btn-start" type="button" aria-label="开始装配">
-                <span class="cue-text">SCROLL</span><span class="cue-line"></span><span class="cue-text">开始装配 ↓</span>
-            </button>
-        </section>
+        <section class="cf-workspace" aria-label="三维装配步骤">
+            <div class="cf-stage-head">
+                <div>
+                    <p id="cf-step-kicker" class="cf-eyebrow">01 / 07 · 机架</p>
+                    <h1 id="cf-step-title">底架与起落架</h1>
+                    <p id="cf-step-subtitle">从底板开始，辨认四个电机安装位。</p>
+                </div>
+                <div class="cf-guide-actions">
+                        <button id="cf-prev" class="cf-button secondary" type="button">← 上一步</button>
+                        <button id="cf-next" class="cf-button primary" type="button">下一步 →</button>
 
-        <section class="panel stage" data-stage="0">
-            <div class="stage-card">
-                <p class="stage-index">STAGE 01 <span class="dim">/ 05</span></p>
-                <h2 class="stage-title">机架骨架</h2><p class="stage-sub">AIRFRAME &amp; STRUCTURE</p>
-                <p class="stage-desc">底座、顶板与机臂构成整机承力骨架，支柱与紧固件锁定每一层堆叠，起落架提供落地支撑。</p>
-                <p class="stage-specs">
-                    <span data-spec-category="机架" data-spec-label="FRAME">FRAME —</span>
-                    <span data-spec-category="支柱" data-spec-label="STANDOFF">STANDOFF —</span>
-                    <span data-spec-category="紧固件" data-spec-label="FASTENERS">FASTENERS —</span>
-                    <span data-spec-category="起落架" data-spec-label="LANDING">LANDING —</span>
-                </p>
-            </div>
-        </section>
-        <section class="panel stage" data-stage="1">
-            <div class="stage-card">
-                <p class="stage-index">STAGE 02 <span class="dim">/ 05</span></p>
-                <h2 class="stage-title">动力系统</h2><p class="stage-sub">PROPULSION</p>
-                <p class="stage-desc">四组电机的主体与内部部件完成装配，电调与分电板接入动力系统，四件桨叶由固定帽锁紧。下方电机件数按组成零件计数。</p>
-                <p class="stage-specs">
-                    <span data-spec-category="电机" data-spec-label="MOTOR PARTS">MOTOR PARTS —</span>
-                    <span data-spec-category="电调" data-spec-label="ESC">ESC —</span>
-                    <span data-spec-category="分电板" data-spec-label="PDB">PDB —</span>
-                    <span data-spec-category="桨叶" data-spec-label="PROP">PROP —</span>
-                </p>
-            </div>
-        </section>
-        <section class="panel stage" data-stage="2">
-            <div class="stage-card">
-                <p class="stage-index">STAGE 03 <span class="dim">/ 05</span></p>
-                <h2 class="stage-title">航电核心</h2><p class="stage-sub">AVIONICS CORE</p>
-                <p class="stage-desc">飞行控制板、TX2 NX 计算模组与载板叠装入舱，姿态控制与任务计算各司其职。</p>
-                <p class="stage-specs"><span data-spec-category="飞控" data-spec-label="FCU">FCU —</span><span data-spec-category="计算平台" data-spec-label="COMPUTE PARTS">COMPUTE PARTS —</span><span>模组 + 载板 · 一套平台</span></p>
-            </div>
-        </section>
-        <section class="panel stage" data-stage="3">
-            <div class="stage-card">
-                <p class="stage-index">STAGE 04 <span class="dim">/ 05</span></p>
-                <h2 class="stage-title">视觉感知</h2><p class="stage-sub">PERCEPTION</p>
-                <p class="stage-desc">D435 深度相机通过底座与支架前置安装，为整机装上眼睛。</p>
-                <p class="stage-specs"><span>D435 · 相机 1 件</span><span>底座 1 件</span><span>支架 1 件</span></p>
-            </div>
-        </section>
-        <section class="panel stage" data-stage="4">
-            <div class="stage-card">
-                <p class="stage-index">STAGE 05 <span class="dim">/ 05</span></p>
-                <h2 class="stage-title">能源系统</h2><p class="stage-sub">POWER</p>
-                <p class="stage-desc">电池安装在机架下方，落入电池仓，由三件挡板固定。此处以半透明结构展示内部电池。</p>
-                <p class="stage-specs"><span>BATTERY 1 件</span><span>BAY 1 件</span><span>PLATES 3 件</span></p>
-                <div class="stage-actions">
-                    <button id="btn-stage-explore" class="btn" type="button" aria-controls="viewer-ui">进入零件目录 →</button>
-                    <span class="stage-next-hint">或继续滚动 ↓</span>
+                    <button id="cf-play" aria-label="播放或暂停装配" class="cf-play-button" type="button" aria-pressed="false"><span>▶</span><span>播放</span></button></div>
+                <div class="cf-stage-metrics" hidden>
+                    <span><b id="cf-progress-current">01</b><small>/ 07</small></span>
+                    <span id="cf-mode-label">装配模式</span>
                 </div>
             </div>
-        </section>
-
-        <section class="panel completion" id="sec-complete">
-            <div class="complete-banner">
-                <p class="stage-index">SEQUENCE COMPLETE</p>
-                <h2 class="stage-title">装配完成</h2>
-                <p class="stage-desc"><span data-total-parts>—</span> 个零件，各就其位。进入目录，选择分类或点击模型，查看零件详情。</p>
-                <button id="btn-explore" class="btn" type="button" aria-controls="viewer-ui">进入零件目录 →</button>
-            </div>
-        </section>
-
-        <section class="panel interactive" id="sec-interactive" aria-label="交互式零件查看器">
-            <div id="viewer-ui" inert>
-                <aside id="sidebar" data-view="categories" aria-label="零件目录">
-                    <button id="btn-drawer" type="button" aria-expanded="true" aria-controls="sidebar-body">零件目录 · 收起 ↓</button>
-                    <div id="sidebar-body">
-                        <div class="header">
-                            <h2>WRJ-LJJ</h2><p id="catalog-stats">正在读取零件目录</p>
-                            <p>防护圈四轴 · 五阶段装配</p><p id="model-size"></p>
-                        </div>
-                        <div class="controls">
-                            <button id="btn-explode" class="btn" type="button" aria-pressed="false">爆炸视图</button>
-                            <button id="btn-reset" class="btn btn-secondary" type="button">重置视角</button>
-                            <p id="view-state">组装状态</p>
-                        </div>
-                        <nav id="part-list" aria-label="零件分类"></nav>
-                        <div id="detail-slot"></div>
-                        <button id="btn-whole" class="text-button sidebar-whole" type="button">查看整机 / 分类目录</button>
-                    </div>
-                </aside>
-                <section id="info-panel" aria-label="分类与零件详情" hidden></section>
-                <div id="viewer-toolbar">
-                    <button id="btn-return" class="btn btn-secondary" type="button">← 返回装配</button>
-                    <button id="btn-fullscreen" class="btn btn-secondary" type="button" aria-pressed="false">全屏</button>
+            <div id="cf-canvas-wrap" class="cf-canvas-wrap">
+                <canvas id="cf-canvas" tabindex="0" aria-label="WRJ-LJJ 三维装配模型。拖动旋转，滚轮缩放，点击查看零件。"></canvas>
+                <div id="cf-local-warning" class="cf-local-warning">
+                    <strong>需要通过本地服务器打开</strong>
+                    <span>请运行 <code>python3 -m http.server 8765 --bind 127.0.0.1</code> 后访问 <code>http://127.0.0.1:8765/index.html</code>。</span>
                 </div>
-                <div id="hint">拖拽旋转 · 滚轮 / 双指缩放 · 点击查看零件<br>使用「返回装配」回到装配序列</div>
-                <p id="viewer-status" role="status" aria-live="polite"></p>
-                <p id="viewer-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+                <div id="cf-loading" class="cf-loading"><span class="cf-spinner"></span>正在加载详细 Blender 模型</div>
+                <div id="cf-callouts" class="cf-callouts" aria-hidden="true"></div>
+                <div class="cf-canvas-chip"><span class="cf-chip-dot"></span><span id="cf-canvas-state">步骤 01 · 底架</span></div>
+                <div class="cf-canvas-hint">拖动旋转 · 滚轮缩放 · 点击查看</div>
+                <div id="cf-plugs" hidden></div>
+                <output id="cf-plug-status" hidden></output>
+                <div id="cf-hover-label" class="cf-hover-label" role="status" hidden></div>
             </div>
+            <div class="cf-canvas-toolbar" aria-label="三维控制">
+                <button id="cf-practice" class="cf-tool" type="button" aria-pressed="false" hidden>插拔练习</button>
+                <button id="cf-wires" class="cf-tool active" type="button" aria-label="显示或隐藏走线" aria-pressed="true"><span aria-hidden="true">⌁</span> 走线</button>
+                <button id="cf-explode" class="cf-tool" type="button" aria-label="显示或还原拆解视图" aria-pressed="false"><span aria-hidden="true">⇕</span> 拆解</button>
+                <button id="cf-rotate" class="cf-tool" type="button" aria-label="开启或暂停自动旋转" aria-pressed="false"><span aria-hidden="true">↻</span> 旋转</button>
+                <button id="cf-bottom-view" class="cf-tool" type="button" aria-label="从底部查看走线与插头"><span aria-hidden="true">⌄</span> 底视</button>
+                <button id="cf-top-view" class="cf-tool" type="button" aria-label="切换俯视"><span aria-hidden="true">⊙</span> 俯视</button>
+                <button id="cf-home-view" class="cf-tool" type="button" aria-label="恢复默认三维视角"><span aria-hidden="true">◇</span> 复位</button>
+                <button id="cf-labels" class="cf-tool" type="button" aria-label="显示或隐藏步骤标注" aria-pressed="false"><span aria-hidden="true">＋</span> 标注</button>
+                <span class="cf-toolbar-help">Esc 取消选择 · F 聚焦 · R 复位</span>
+            </div>
+            <nav id="cf-timeline" class="cf-timeline" aria-label="装配步骤"></nav>
+            <div class="cf-inspector-dock"><div class="cf-inspector-clip">
+                <section id="cf-part-inspector" class="cf-part-inspector" aria-labelledby="cf-inspector-title">
+                    <div class="cf-inspector-heading"><span id="cf-inspector-eyebrow">零件介绍</span><button id="cf-part-close" class="cf-part-close" type="button" aria-label="关闭零件介绍" hidden>×</button></div>
+                    <h2 id="cf-inspector-title" aria-live="polite">点击模型，认识零件</h2>
+                    <p id="cf-inspector-role" class="cf-inspector-role">悬停高亮，点击查看作用与安装方法。</p>
+                    <details id="cf-inspector-details" class="cf-inspector-details" hidden><summary>安装与规格</summary>
+                        <p id="cf-dialog-category" class="cf-eyebrow">零件说明</p>
+                        <p id="cf-dialog-quantity" class="cf-dialog-quantity">—</p>
+                        <div class="cf-dialog-block"><strong>装配要点</strong><p id="cf-dialog-install">—</p></div>
+                        <div class="cf-dialog-block"><strong>小知识</strong><p id="cf-dialog-fact">—</p></div>
+                    </details>
+                </section>
+            </div></div>
         </section>
 
-        <footer id="footer">
-            <a href="https://github.com/Pierre1231/drone-site" target="_blank" rel="noopener noreferrer">WRJ-LJJ © 2026 ↗</a>
-            <span class="ascii">┌─ ASSEMBLED WITH <span data-total-parts>—</span> PARTS ─┐</span>
-            <span>DESIGNED FOR FLIGHT</span>
-        </footer>
+        <aside id="cf-guide" class="cf-guide" aria-label="当前步骤说明">
+            <div class="cf-guide-scroll">
+                <section class="cf-guide-card cf-guide-main">
+                    <div class="cf-guide-label"><span>当前步骤</span><span id="cf-guide-step">01 / 07</span></div>
+                    <p id="cf-guide-detail">先辨认底板和电池仓。</p>
+                </section>
+
+                <details class="cf-guide-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>本步部件</span>
+                        <span id="cf-step-parts-count">—</span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <div id="cf-step-parts" class="cf-step-parts"></div>
+                </details>
+
+                <details class="cf-guide-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>连接路径</span>
+                        <span></span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <div id="cf-connection-list" class="cf-connection-list"></div>
+                </details>
+
+                <details class="cf-guide-card cf-check-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>装配检查</span>
+                        <span id="cf-check-count">0 / 0</span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <div id="cf-check-list" class="cf-check-list"></div>
+                </details>
+
+                <details class="cf-guide-card cf-note-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>提示</span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <p id="cf-step-note">线束按装配进度自动显示。</p>
+                </details>
+            </div>
+            <footer class="cf-sources">
+                <p>相关资料</p>
+                <div id="cf-source-links"></div>
+            </footer>
+        </aside>
     </main>
+
     <script type="importmap">
     {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
     </script>
-    <script type="module">
-        import('./js/main.js?v=ljj-1').catch(error => {
-            console.error('查看器入口加载失败', error);
-            document.getElementById('boot-error').hidden = false;
-            document.getElementById('btn-reload').onclick = () => window.location.reload();
-        });
-    </script>
+    <script type="module" src="./js/crazyflie.js?v=ljj5"></script>
 </body>
 </html>

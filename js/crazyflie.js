@@ -6,7 +6,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { advancePointer, findPickableId, highlightColor, pointerIsClick } from './crazyflie-interaction.js?v=20261222-27';
-import { CF_CONNECTIONS, CF_PARTS, CF_SOURCES, CF_SPECS, CF_STEPS, cfPart, cfStep } from './crazyflie-data.js?v=20261222-21';
+const ljj = document.body.dataset.aircraft === 'ljj';
+const profile = ljj ? await import('./ljj-lab.js?v=5') : await import('./crazyflie-data.js?v=20261222-21');
+const { CF_CONNECTIONS, CF_PARTS, CF_SOURCES, CF_SPECS, CF_STEPS, cfPart, cfStep } = profile;
 
 const MODEL_ROOT = './assets/crazyflie/';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -104,7 +106,7 @@ function applyHighlight(root, partId, hoveredId, selectedId) {
         for (const material of materials) {
             const original = materialHighlights.get(material);
             if (!original) continue;
-            const color = highlightColor(nodePartId, hoveredId, selectedId);
+            const color = ljj && selectedId ? null : highlightColor(nodePartId, hoveredId, selectedId);
             const target = color===null ? original.color : new THREE.Color(color);
             const intensity = color===null ? original.intensity : nodePartId===selectedId ? .34 : .6;
             if (!material.emissive.equals(target) || intensity!==material.emissiveIntensity)
@@ -203,7 +205,7 @@ class CrazyflieLab {
         this.tmp = new THREE.Vector3();
         this.initScene();
         this.pickTargets = [this.model, this.wireLayer, this.overlayLayer];
-        this.practice = new PlugPractice(this);
+        this.practice = ljj ? { cancel(){}, configure(){}, leave(){}, update(){} } : new PlugPractice(this);
         this.bindUI();
         this.renderSpecs();
         this.renderPartsList();
@@ -584,7 +586,7 @@ class CrazyflieLab {
 
     renderSpecs() {
         const root = document.getElementById('cf-spec-grid');
-        const compactSpecs = CF_SPECS.filter(spec => ['整机尺寸', '官方标称重量', '电池'].includes(spec.label));
+        const compactSpecs = ljj ? CF_SPECS : CF_SPECS.filter(spec => ['整机尺寸', '官方标称重量', '电池'].includes(spec.label));
         root.replaceChildren(...compactSpecs.map(spec => {
             const item = document.createElement('div');
             item.className = 'cf-spec';
@@ -613,7 +615,7 @@ class CrazyflieLab {
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.step = index;
-            button.innerHTML = `<span>0${index+1}</span>${['主板','电机','走线','电池座','电池','桨叶','自检'][index]}`;
+            button.innerHTML = `<span>0${index+1}</span>${step.tab || ['主板','电机','走线','电池座','电池','桨叶','自检'][index]}`;
             button.title = step.title;
             button.addEventListener('click', () => this.updateStep(index));
             return button;
@@ -803,7 +805,9 @@ class CrazyflieLab {
         this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
         this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
         this.raycaster.setFromCamera(this.mouse, this.camera);
-        const id = findPickableId(this.raycaster.intersectObjects(this.pickTargets, true));
+        const hits = this.raycaster.intersectObjects(this.pickTargets, true);
+        const id = findPickableId(hits);
+        if (!hover && id) this.rememberPick?.(hits.find(hit => findPickableId([hit]) === id));
         if (hover) this.setHoveredPart(id, { x: clientX - rect.left, y: clientY - rect.top });
         return id;
     }
@@ -867,7 +871,7 @@ class CrazyflieLab {
         document.getElementById('cf-progress-current').textContent = String(next + 1).padStart(2, '0');
         document.getElementById('cf-guide-detail').textContent = step.detail;
         document.getElementById('cf-step-note').textContent = step.note;
-        document.getElementById('cf-canvas-state').textContent = `步骤 ${String(next + 1).padStart(2, '0')} · ${['控制板', '电机与安装座', '电机走线', '电池座', '电池与插头', '螺旋桨', '整机'][next]}`;
+        document.getElementById('cf-canvas-state').textContent = `步骤 ${String(next + 1).padStart(2, '0')} · ${step.tab || ['控制板', '电机与安装座', '电机走线', '电池座', '电池与插头', '螺旋桨', '整机'][next]}`;
         this.renderStepParts(step);
         this.renderConnections(step);
         this.renderChecks(step);
@@ -876,7 +880,7 @@ class CrazyflieLab {
         this.updateWireVisibility();
         this.updateConnectionOverlays();
         this.updateTimeline();
-        const view = next === 2 || this.practice.active ? new THREE.Vector3(.22, -1, .18)
+        const view = step.view ? new THREE.Vector3(...step.view) : next === 2 || this.practice.active ? new THREE.Vector3(.22, -1, .18)
             : (this.cameraTransition?.position ?? this.camera.position).y < 0 ? new THREE.Vector3(.45, .83, 1) : null;
         this.fitCurrentStep(options.instant || this.reducedMotion, options.view || view);
         if (!options.instant && !this.reducedMotion) {
@@ -1257,7 +1261,7 @@ class CrazyflieLab {
                 }
             }
         }
-        return clamp(distance, minimum, .70);
+        return clamp(distance, minimum, ljj ? this.controls.maxDistance : .70);
     }
 
     transitionCamera(position, target, instant = false) {
@@ -1480,4 +1484,5 @@ class CrazyflieLab {
     }
 }
 
-new CrazyflieLab();
+const Lab = ljj ? profile.createLab(CrazyflieLab) : CrazyflieLab;
+new Lab();

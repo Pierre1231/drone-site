@@ -29,6 +29,23 @@ assert len(bundles)==17
 for name,ends in contacts.items():
     assert ends==set(bpy.data.objects[name]['loom']),(name,ends)
 print('Passed endpoint and clearance checks for',len(bundles),'bundles')
+def moving_surface(o,delta):
+    return BVHTree.FromPolygons([o.matrix_world@v.co+delta for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
+def sample(moving,fixed,axis):
+    obstacles={o.name:moving_surface(o,Vector()) for o in bpy.context.scene.objects if o.get('part_name') in fixed or o.name in fixed}
+    for o in bpy.context.scene.objects:
+        if o.get('part_name') not in moving: continue
+        hits={}
+        for d in range(0,11):
+            t=moving_surface(o,Vector(axis)*d*.0001)
+            for k,b in obstacles.items():
+                if b.overlap(t): hits.setdefault(k,[]).append(d)
+        assert not hits,(o.name,hits)
+sample(['电池'],['电池仓','电池挡板','机架底座','起落架','铝柱 30'],(0,108,0))
+sample(['6x3 prop'],['机架顶板','铝柱','摄像头底座','盖板'],(0,0,111))
+sample(['机架顶板'],['px4飞控','Signal0','Signal1','Signal2','Signal3','Regulated','分电板'],(0,0,85))
+sample(['px4飞控'],['电调','六角螺柱','分电板','Supply2','Supply3'],(0,0,48))
+print('Passed 11 sampled poses per trajectory')
 sc.render.engine='CYCLES'
 sc.cycles.samples=8
 sc.cycles.use_denoising=True
@@ -57,6 +74,9 @@ render('stack',(0,18,87),(.25,.32,.14),255)
 for o in sc.objects:
     if o.type=='MESH' and (o.get('part_name') in ['TX2_NX','Nano_and_Xavier_Carrier','Intel_RealSense_Depth_Camera_D435'] or o.name in ['DepthUSB','Telemetry','CarrierPower']): o.hide_render=True
 render('power',(0,32,73),(.065,-.11,.45),189)
+render('flight',(0,4,93),(.08,-.19,.4),106)
+render('esc',(56,56,62),(-.14,.21,.37),59)
+render('tail',(0,76,60),(-.22,.35,.1),167)
 for o in sc.objects:
     if o.type=='MESH': o.hide_render=o.name not in ['Pack','WRJ-电池']
 render('pack',(0,19,40),(.32,.07,.27),195)

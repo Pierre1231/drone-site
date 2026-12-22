@@ -42,7 +42,7 @@ const fixture = modelFixture();
 
 test('actual GLB counts, category and stage totals use logical instances', () => {
     const { catalog, meshes } = fixture;
-    assert.equal(meshes.length, 283);
+    assert.equal(meshes.length, 292);
     assert.equal(catalog.total, 231);
     assert.equal(catalog.types.size, 38);
     assert.equal(catalog.categories.size, 12);
@@ -590,4 +590,44 @@ test('LJJ looms follow both endpoint groups without adding phantom parts', async
     assert.ok(root.children.every(g=>!g.visible));
     update(.05,{explodeProgress:0},null,false);
     assert.equal(root.children[0].children[0].material.opacity,.2);
+});
+
+test('seven-step LJJ lab covers every original part and named harness', async()=>{
+    const {CF_STEPS,cfPart,stageOf}=await import('../js/ljj-steps.js');
+    assert.equal(CF_STEPS.length,7);
+    const keys=CF_STEPS.flatMap(step=>step.parts);
+    assert.equal(keys.length,38);
+    assert.equal(new Set(keys).size,38);
+    for(const {name,extras} of gltf.nodes) {
+        if(extras?.part_name) {
+            const id=extras.part_name;
+            assert.ok(CF_STEPS[stageOf(id)].parts.includes(id));
+            assert.ok(cfPart(id).role);
+        }
+        if(extras?.loom) {
+            const key=name.replace(/\d+$/,'');
+            const group=cfPart(key);
+            assert.ok(CF_STEPS[group.stage].connections.includes(key));
+            for(const end of extras.loom) {
+                assert.ok(CATEGORY_MAP[end].some(id=>stageOf(id)<=group.stage));
+            }
+        }
+    }
+});
+
+test('LJJ stroke reverses and wires withdraw before parts move',async()=>{
+    const {pose,loomOpacity,CF_CONNECTIONS}=await import('../js/ljj-steps.js');
+    for(const {stage} of CF_CONNECTIONS) {
+        const frames=Array.from({length:101},(_,i)=>stage-1+i/100);
+        const sample=t=>pose(t,stage,1,0);
+        const forward=frames.map(sample);
+        assert.deepEqual(forward,frames.slice().reverse().map(sample).reverse());
+        assert.equal(forward.at(-1).offset,0);
+        assert.equal(forward[0].alpha,0);
+        for(const t of frames) {
+            if(loomOpacity(t,stage,0)>0) assert.equal(sample(t).offset,0);
+        }
+        assert.equal(loomOpacity(stage,stage,1),0);
+        assert.equal(loomOpacity(stage,stage,0),1);
+    }
 });
