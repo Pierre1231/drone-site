@@ -1,0 +1,34 @@
+✔ actual GLB counts, category and stage totals use logical instances (1.862375ms)
+✔ motor classification follows the source EMax assembly, including bearings and prop caps (0.155333ms)
+✔ every model name has readable metadata and one category/stage (0.499583ms)
+✔ same-type quantities distinguish components from systems (0.115042ms)
+✔ assembly counts reach 231, reverse to zero and are independent of materials (0.500917ms)
+✔ picking any material selects the entire logical instance (4.439791ms)
+✔ cached assembled envelope and measurements survive explosion offsets (0.285958ms)
+✔ all envelope corners fit unobstructed desktop, drawer and narrow viewports (1.32475ms)
+✔ pointer drags, cancellations and multi-touch do not select a part (0.332ms)
+✔ reduced motion applies focus immediately without a camera animation (0.369542ms)
+✔ viewport height changes preserve chapter progress and viewer entry (0.110583ms)
+✔ fullscreen rejection shows feedback and actual events synchronize the button (0.368416ms)
+✔ close framing respects strongly offset visible areas, including near corners (0.310417ms)
+✔ desktop Hero fits all cached scattered mesh envelopes to the right of its text (5.066375ms)
+✔ loading the model after entering viewer mode still applies whole-model framing (1.866625ms)
+✔ power cutaway reveals the battery and restores native materials and shadows (0.2155ms)
+✔ power cutaway is confined to Stage 05 and reverses with scrolling (0.179834ms)
+✔ directory groups every category once in assembly order and keeps motor quantities (0.778542ms)
+✔ chapter navigation continues after energy with a direct, focus-aware directory entry (0.359959ms)
+✔ selection readouts distinguish a category, a type and one instance; back restores focus (4.001833ms)
+✔ explosion feedback follows actual progress through reversal and announces only settled phases (3.511666ms)
+✔ reduced-motion explosion fits after geometry has changed, and focus prevents idle rotation (0.605166ms)
+✔ mobile framing uses the actual drawer top and toolbar instead of a height estimate (0.267584ms)
+✔ viewer entry restores intended keyboard focus after the completion banner becomes inert (0.302333ms)
+✔ expanded landscape drawer leaves a usable rectangle beside the model (0.199083ms)
+✔ short screens collapse on entry and orientation change while preserving manual expansion (0.218458ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 170.588041

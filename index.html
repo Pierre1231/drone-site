@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="WRJ-LJJ 无人机整机与零件目录">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./css/style.css?v=20261008-14">
+    <link rel="stylesheet" href="./css/style.css?v=20261018-3">
 </head>
 <body>
     <div id="stage">
@@ -28,7 +28,7 @@
             <span class="hud-corner tl"></span><span class="hud-corner tr"></span>
             <span class="hud-corner bl"></span><span class="hud-corner br"></span>
             <div class="hud-readout" id="hud-left">
-                <span class="hud-label">WRJ-LJJ</span><span class="hud-value" id="hud-mode">ASSEMBLY MODE</span>
+                <span class="hud-label">WRJ-LJJ</span><span class="hud-value" id="hud-mode">整机介绍</span>
             </div>
             <div class="hud-readout right" id="hud-right">
                 <span class="hud-label">ASSEMBLED</span><span class="hud-value accent" id="hud-counter">— / —</span>
@@ -59,6 +59,7 @@
                 <p class="eyebrow reveal"><span>WRJ-LJJ</span><span>ASSEMBLY SEQUENCE</span><span>QUAD PLATFORM</span></p>
                 <h1 class="display reveal"><span data-total-parts>—</span> 个零件，<br>一台机器。</h1>
                 <p class="sub reveal"><span>防护圈四轴</span><span>双目深度视觉</span><span>机载计算平台</span></p>
+            <a class="cross-lab-link reveal" href="./crazyflie.html">查看 Crazyflie 装配教学原型 →</a>
             </div>
             <button class="scroll-cue" id="btn-start" type="button" aria-label="开始装配">
                 <span class="cue-text">SCROLL</span><span class="cue-line"></span><span class="cue-text">开始装配 ↓</span>
@@ -111,8 +112,12 @@
             <div class="stage-card">
                 <p class="stage-index">STAGE 05 <span class="dim">/ 05</span></p>
                 <h2 class="stage-title">能源系统</h2><p class="stage-sub">POWER</p>
-                <p class="stage-desc">电池安装在机架下方，落入电池仓，由三件挡板固定。此处以半透明结构展示内部电池；继续滚动，恢复整机外观。</p>
+                <p class="stage-desc">电池安装在机架下方，落入电池仓，由三件挡板固定。此处以半透明结构展示内部电池。</p>
                 <p class="stage-specs"><span>BATTERY 1 件</span><span>BAY 1 件</span><span>PLATES 3 件</span></p>
+                <div class="stage-actions">
+                    <button id="btn-stage-explore" class="btn" type="button" aria-controls="viewer-ui">进入零件目录 →</button>
+                    <span class="stage-next-hint">或继续滚动 ↓</span>
+                </div>
             </div>
         </section>
 
@@ -120,8 +125,8 @@
             <div class="complete-banner">
                 <p class="stage-index">SEQUENCE COMPLETE</p>
                 <h2 class="stage-title">装配完成</h2>
-                <p class="stage-desc"><span data-total-parts>—</span> 个零件，各就其位。现在，认识这台机器的每一部分。</p>
-                <button id="btn-explore" class="btn" type="button">探索零件目录 ↓</button>
+                <p class="stage-desc"><span data-total-parts>—</span> 个零件，各就其位。进入目录，选择分类或点击模型，查看零件详情。</p>
+                <button id="btn-explore" class="btn" type="button" aria-controls="viewer-ui">进入零件目录 →</button>
             </div>
         </section>
 
@@ -137,6 +142,7 @@
                         <div class="controls">
                             <button id="btn-explode" class="btn" type="button" aria-pressed="false">爆炸视图</button>
                             <button id="btn-reset" class="btn btn-secondary" type="button">重置视角</button>
+                            <p id="view-state">组装状态</p>
                         </div>
                         <nav id="part-list" aria-label="零件分类"></nav>
                         <div id="detail-slot"></div>
@@ -150,6 +156,7 @@
                 </div>
                 <div id="hint">拖拽旋转 · 滚轮 / 双指缩放 · 点击查看零件<br>使用「返回装配」回到装配序列</div>
                 <p id="viewer-status" role="status" aria-live="polite"></p>
+                <p id="viewer-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
             </div>
         </section>
 
@@ -163,7 +170,7 @@
     {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
     </script>
     <script type="module">
-        import('./js/main.js?v=20261008-14').catch(error => {
+        import('./js/main.js?v=20261018-3').catch(error => {
             console.error('查看器入口加载失败', error);
             document.getElementById('boot-error').hidden = false;
             document.getElementById('btn-reload').onclick = () => window.location.reload();

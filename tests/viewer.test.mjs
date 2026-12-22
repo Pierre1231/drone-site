@@ -6,7 +6,7 @@ import { CATEGORY_MAP, PART_META, CATEGORY_META, STAGES, classify, stageIndexOf 
 import { buildCatalog, boundsOfInstances } from '../js/catalog.js';
 import { assemblyProgress, completedCount } from '../js/assembly.js';
 import { fitBox } from '../js/framing.js';
-import { mapScrollBetweenLayouts, powerFocusAt } from '../js/narrative.js';
+import { Narrative, mapScrollBetweenLayouts, powerFocusAt } from '../js/narrative.js';
 import { applyNarrativeAppearance } from '../js/appearance.js';
 import { Interactive } from '../js/interactive.js';
 
@@ -138,6 +138,7 @@ test('all envelope corners fit unobstructed desktop, drawer and narrow viewports
     for (const [width, height, left, right, top, bottom] of [
         [1440, 900, 300, 340, 110, 84], [1024, 768, 300, 340, 110, 84],
         [585, 900, 0, 0, 120, 446], [393, 852, 0, 0, 120, 613], [320, 740, 0, 0, 120, 500],
+        [852, 393, 16, 376, 124, 64],
     ]) {
         const camera = new THREE.PerspectiveCamera(50, width / height, .01, 100);
         const rect = { left, top, width: width - left - right, height: height - top - bottom, viewportWidth: width, viewportHeight: height };
@@ -230,7 +231,7 @@ test('fullscreen rejection shows feedback and actual events synchronize the butt
     };
     const viewer = Object.assign(Object.create(Interactive.prototype), {
         ctx: { canvas: { addEventListener() {} }, controls: { enabled: true } },
-        viewerUI: { addEventListener() {} },
+        viewerUI: { addEventListener() {} }, refit() {},
     });
     try {
         viewer.bind();
@@ -299,7 +300,7 @@ test('loading the model after entering viewer mode still applies whole-model fra
     let fits = 0;
     const viewer = {
         ctx: { controls: { enabled: true }, catalog: { categories: new Map(), dimensions: [369,183,369] } },
-        navItems: new Map(), refit() { fits++; },
+        navItems: new Map(), refit() { fits++; }, announceSelection() {}, syncDrawer() {},
     };
     try {
         Interactive.prototype.onModelLoaded.call(viewer);
@@ -344,3 +345,218 @@ test('power cutaway is confined to Stage 05 and reverses with scrolling', () => 
         assert.ok(powerFocusAt(center + .5 * vh, center, vh) < 1);
     }
 });
+
+// Exercise the actual viewer handlers with a small DOM adapter. Geometry and
+// category data still come from the real GLB fixture above; layout is checked
+// separately in the browser.
+function withViewer(run, width = 393, height = 852) {
+    const previous = { document: globalThis.document, window: globalThis.window };
+    class Node {
+        constructor(tag = 'div') {
+            this.tagName = tag;
+            this.children = [];
+            this.dataset = {};
+            this.attributes = {};
+            this.listeners = new Map();
+            this.style = { setProperty() {} };
+            this.hidden = false;
+            this.scrollTop = 0;
+            this.writes = 0;
+            const classes = new Set();
+            this.classList = {
+                add: name => classes.add(name), remove: name => classes.delete(name),
+                contains: name => classes.has(name),
+                toggle(name, force = !classes.has(name)) { if (force) classes.add(name); else classes.delete(name); },
+            };
+            this.rect = { left: 0, right: width, top: 0, bottom: 0, width, height: 0 };
+        }
+        set textContent(value) { this.text = value; this.writes++; }
+        get textContent() { return (this.text ?? '') + this.children.map(node => node.textContent).join(''); }
+        append(...nodes) {
+            for (const node of nodes) {
+                if (node.parentElement) node.parentElement.children = node.parentElement.children.filter(child => child !== node);
+                node.parentElement = this;
+                this.children.push(node);
+            }
+        }
+        replaceChildren() { this.children = []; this.text = ''; }
+        setAttribute(name, value) { this.attributes[name] = value; }
+        addEventListener(name, listener) { this.listeners.set(name, listener); }
+        contains(node) { return !!node && (this === node || this.children.some(child => child.contains(node))); }
+        get firstElementChild() { return this.children[0]; }
+        getBoundingClientRect() { return this.rect; }
+        focus() { document.activeElement = this; }
+        blur() { document.activeElement = null; }
+        scrollIntoView() {}
+    }
+    const ids = new Map();
+    globalThis.document = {
+        activeElement: null, documentElement: { clientWidth: width },
+        getElementById(id) {
+            if (!ids.has(id)) ids.set(id, new Node());
+            return ids.get(id);
+        },
+        createElement: tag => new Node(tag), addEventListener() {},
+    };
+    globalThis.window = { innerWidth: width, innerHeight: height };
+    const node = id => document.getElementById(id);
+    node('viewer-ui').append(node('sidebar'), node('info-panel'));
+    node('sidebar').append(node('btn-drawer'), node('sidebar-body'));
+    node('sidebar-body').append(node('part-list'), node('detail-slot'));
+    node('info-panel').hidden = true;
+    node('hint').classList.add('fade');
+    node('sidebar').rect = { left: 0, right: width, top: 391, bottom: 766, width, height: 375 };
+    node('viewer-toolbar').rect.bottom = 112;
+    node('footer').rect = { top: height - 86, bottom: height, height: 86 };
+    const ctx = {
+        catalog: fixture.catalog, parts: fixture.meshes, canvas: node('canvas'),
+        camera: new THREE.PerspectiveCamera(50, width / height, .01, 100),
+        controls: { enabled: false, target: new THREE.Vector3(), update() {} },
+        renderer: { shadowMap: {} }, ui: { explodeProgress: 0, explodeTarget: 0 }, reducedMotion: false,
+    };
+    try {
+        const viewer = new Interactive(ctx);
+        viewer.onModelLoaded();
+        ctx.controls.enabled = true;
+        return run({ viewer, ctx, node });
+    } finally {
+        globalThis.document = previous.document;
+        globalThis.window = previous.window;
+    }
+}
+
+test('directory groups every category once in assembly order and keeps motor quantities', () => withViewer(({ viewer, node }) => {
+    const groups = node('part-list').children;
+    assert.equal(groups.length, 5);
+    assert.deepEqual(groups.map(group => group.children[0].textContent), ['01 · 机架骨架', '02 · 动力系统', '03 · 航电核心', '04 · 视觉感知', '05 · 能源系统']);
+    assert.deepEqual([...viewer.navItems.keys()], STAGES.flatMap(stage => stage.cats).filter(key => fixture.catalog.categories.has(key)));
+    assert.equal(viewer.navItems.size, 12);
+    assert.equal(viewer.navItems.get('电机').textContent, '电机4 组 · 64 件');
+}));
+
+test('chapter navigation continues after energy with a direct, focus-aware directory entry', () => withViewer(({ ctx, node }) => {
+    let destination;
+    const narrative = Object.assign(Object.create(Narrative.prototype), {
+        ctx, rail: node('rail'), snap: { points: [0, 100, 200, 300, 400, 500, 600, 700] },
+        metrics: { interactive: { top: 700 } }, goToPage(top) { destination = top; },
+    });
+    narrative.buildRail();
+    const entry = node('rail').children.at(-1);
+    assert.equal(entry.attributes['aria-label'], '零件目录');
+    entry.onclick();
+    assert.equal(destination, 700, 'the entry reaches the directory rather than the intermediate completion chapter');
+    assert.equal(ctx.interactive.focusOnEntry, true);
+}));
+
+test('selection readouts distinguish a category, a type and one instance; back restores focus', () => withViewer(({ viewer, node }) => {
+    viewer.selectCategory('电机');
+    assert.equal(node('viewer-announcement').textContent, '电机 · 64 件');
+    const typeButton = viewer.panel.children.at(-1).children[0];
+    typeButton.focus();
+    typeButton.onclick();
+    assert.equal(node('viewer-announcement').textContent, '桨叶固定帽 · 4 件');
+    viewer.selectPart(fixture.catalog.types.get('01000A-010-001-PN').instances[0].meshes[0]);
+    assert.equal(node('viewer-announcement').textContent, '桨叶固定帽 · 1 件');
+    assert.match(node('btn-drawer').textContent, /桨叶固定帽 · 1 件/);
+    node('btn-drawer').onclick();
+    assert.match(node('btn-drawer').textContent, /桨叶固定帽 · 1 件 · 展开/);
+    assert.equal(node('sidebar-body').inert, true);
+    node('btn-drawer').onclick();
+    viewer.panel.firstElementChild.firstElementChild.focus();
+    viewer.panel.firstElementChild.firstElementChild.onclick();
+    assert.equal(document.activeElement.dataset.partKey, '01000A-010-001-PN');
+    viewer.showWhole();
+    assert.equal(document.activeElement, viewer.navItems.get('电机'));
+    assert.equal(node('viewer-announcement').textContent, '整机 · 231 件');
+}));
+
+test('explosion feedback follows actual progress through reversal and announces only settled phases', () => withViewer(({ viewer, ctx, node }) => {
+    viewer.syncViewState(false);
+    const initialWrites = node('viewer-announcement').writes;
+    node('btn-explode').onclick();
+    assert.equal(node('view-state').textContent, '展开中');
+    viewer.update(.05);
+    assert.ok(ctx.ui.explodeProgress > 0 && ctx.ui.explodeProgress < 1);
+    node('btn-explode').onclick();
+    assert.equal(node('view-state').textContent, '复原中');
+    for (let i = 0; i < 12; i++) viewer.update(.05);
+    assert.equal(node('viewer-announcement').writes, initialWrites);
+    for (let i = 0; i < 40; i++) viewer.update(.05);
+    assert.equal(ctx.ui.explodeProgress, 0);
+    assert.equal(node('viewer-announcement').textContent, '组装状态 · 整机 · 231 件');
+    const settledWrites = node('viewer-announcement').writes;
+    for (let i = 0; i < 10; i++) viewer.update(.05);
+    assert.equal(node('viewer-announcement').writes, settledWrites);
+    node('btn-explode').onclick();
+    for (let i = 0; i < 50; i++) viewer.update(.05);
+    assert.equal(node('view-state').textContent, '爆炸状态');
+}));
+
+test('reduced-motion explosion fits after geometry has changed, and focus prevents idle rotation', () => withViewer(({ viewer, ctx, node }) => {
+    let fits = 0;
+    viewer.refit = () => { fits++; };
+    ctx.reducedMotion = true;
+    node('btn-explode').onclick();
+    viewer.update(.016);
+    assert.equal(ctx.ui.explodeProgress, 1);
+    assert.equal(fits, 0, 'do not fit the old geometry in the frame that changes offsets');
+    viewer.update(.016);
+    assert.equal(fits, 1);
+    ctx.reducedMotion = false;
+    viewer.lastInteract = -20000;
+    viewer.viewerUI.listeners.get('focusin')();
+    viewer.lastInteract = -20000;
+    viewer.update(.016);
+    assert.equal(ctx.controls.autoRotate, false);
+    viewer.viewerUI.listeners.get('focusout')({ relatedTarget: null });
+    viewer.lastInteract = -20000;
+    viewer.update(.016);
+    assert.equal(ctx.controls.autoRotate, true);
+}));
+
+test('mobile framing uses the actual drawer top and toolbar instead of a height estimate', () => withViewer(({ viewer, node }) => {
+    const rect = viewer.visibleRect();
+    assert.equal(rect.top, 124);
+    assert.equal(rect.top + rect.height, 375);
+    node('sidebar').rect.top = 722;
+    const collapsed = viewer.visibleRect();
+    assert.equal(collapsed.top + collapsed.height, 706);
+    assert.ok(collapsed.height > rect.height + 300);
+}));
+
+test('viewer entry restores intended keyboard focus after the completion banner becomes inert', () => withViewer(({ viewer, node }) => {
+    viewer.refit = () => {};
+    viewer.focusOnEntry = true;
+    document.activeElement = null;
+    viewer.onModeChange(true);
+    assert.equal(document.activeElement, viewer.navItems.get('机架'));
+    assert.equal(viewer.focusOnEntry, false);
+    viewer.onModeChange(false);
+    assert.equal(document.activeElement, null);
+    assert.equal(viewer.viewerUI.inert, true);
+}, 1440, 900));
+
+test('expanded landscape drawer leaves a usable rectangle beside the model', () => withViewer(({ viewer, node }) => {
+    viewer.sidebar.classList.remove('collapsed');
+    node('sidebar').rect = { left: 492, right: 852, top: 124, bottom: 345, width: 360, height: 221 };
+    node('footer').rect = { top: 345, bottom: 393, height: 48 };
+    const rect = viewer.visibleRect();
+    assert.equal(rect.left + rect.width, 476);
+    assert.equal(rect.top, 124);
+    assert.equal(rect.height, 205);
+    assert.ok(rect.width > 400);
+}, 852, 393));
+
+test('short screens collapse on entry and orientation change while preserving manual expansion', () => withViewer(({ viewer, node }) => {
+    viewer.refit = () => {};
+    viewer.onModeChange(true);
+    assert.equal(viewer.sidebar.classList.contains('collapsed'), true);
+    node('btn-drawer').onclick();
+    viewer.onResize();
+    assert.equal(viewer.sidebar.classList.contains('collapsed'), false);
+    window.innerHeight = 852;
+    viewer.onResize();
+    window.innerHeight = 393;
+    viewer.onResize();
+    assert.equal(viewer.sidebar.classList.contains('collapsed'), true);
+}, 852, 393));

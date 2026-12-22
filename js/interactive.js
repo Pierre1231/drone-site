@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/build/three.module.js';
-import { STAGE_NAMES, VIEWER_BREAKPOINT } from './data.js?v=20261008-14';
-import { boundsOfInstances, dimensionText, pointsOfInstances } from './catalog.js?v=20261008-14';
-import { fitBox, viewportRect } from './framing.js?v=20261008-14';
+import { STAGES, STAGE_NAMES, VIEWER_BREAKPOINT } from './data.js?v=20261018-3';
+import { boundsOfInstances, dimensionText, pointsOfInstances } from './catalog.js?v=20261018-3';
+import { fitBox, viewportRect } from './framing.js?v=20261018-3';
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -22,6 +22,8 @@ export class Interactive {
         this.lastInteract = -1;
         this.isExploded = false;
         this.manuallyAdjusted = false;
+        this.panelFocused = false;
+        this.lastViewPhase = null;
         this.raycaster = new THREE.Raycaster();
         this.mouse = new THREE.Vector2();
         this.pointer = null;
@@ -63,11 +65,17 @@ export class Interactive {
             document.getElementById('btn-explode').textContent = this.isExploded ? '组装视图' : '爆炸视图';
             document.getElementById('btn-explode').setAttribute('aria-pressed', String(this.isExploded));
             this.pendingRefit = true;
+            this.syncViewState();
         };
         document.getElementById('btn-reset').onclick = () => this.showWhole();
         document.getElementById('btn-whole').onclick = () => this.showWhole();
         document.getElementById('btn-return').onclick = () => this.ctx.narrative.returnToAssembly();
         document.getElementById('btn-drawer').onclick = () => {
+            this.markInteract();
+            // Move focus before making the drawer body inert.
+            if (!this.sidebar.classList.contains('collapsed') && this.sidebar.contains(document.activeElement)) {
+                document.getElementById('btn-drawer').focus({ preventScroll: true });
+            }
             this.sidebar.classList.toggle('collapsed');
             this.syncDrawer();
             this.refit(true);
@@ -80,8 +88,12 @@ export class Interactive {
             } catch {
                 const status = document.getElementById('viewer-status');
                 status.textContent = '当前浏览器无法进入全屏，可继续在页面中查看。';
+                this.refit(true);
                 clearTimeout(this.statusTimer);
-                this.statusTimer = setTimeout(() => { status.textContent = ''; }, 6000);
+                this.statusTimer = setTimeout(() => {
+                    status.textContent = '';
+                    this.refit(true);
+                }, 6000);
             }
         };
         document.addEventListener('fullscreenchange', () => {
@@ -92,31 +104,57 @@ export class Interactive {
         });
         this.viewerUI.addEventListener('keydown', event => {
             if (event.key === 'Escape' && ctx.controls.enabled) {
+                event.preventDefault();
                 if (this.selectedType) this.selectCategory(this.selectedCategory);
                 else this.showWhole();
             }
+        });
+        this.viewerUI.addEventListener('pointerdown', () => this.markInteract());
+        this.viewerUI.addEventListener('wheel', () => this.markInteract(), { passive: true });
+        this.viewerUI.addEventListener('focusin', () => {
+            this.panelFocused = true;
+            this.markInteract();
+        });
+        this.viewerUI.addEventListener('focusout', event => {
+            this.panelFocused = this.viewerUI.contains(event.relatedTarget);
+            this.lastInteract = performance.now();
         });
     }
 
     onModelLoaded() {
         const list = document.getElementById('part-list');
         list.replaceChildren();
-        const groups = [...this.ctx.catalog.categories.values()].sort((a, b) => b.instances.length - a.instances.length);
-        for (const category of groups) {
-            const button = element('button', 'part-item');
-            button.type = 'button';
-            button.dataset.category = category.key;
-            button.setAttribute('aria-pressed', 'false');
-            const count = category.assemblyCount ? `${category.assemblyCount} 组 · ${category.instances.length} 件` : category.instances.length + ' 件';
-            button.append(element('span', 'part-name', category.name), element('span', 'part-count', count));
-            button.onclick = () => this.selectCategory(category.key);
-            list.append(button);
-            this.navItems.set(category.key, button);
-        }
+        this.navItems.clear();
+        STAGES.forEach((stage, index) => {
+            const categories = stage.cats.map(key => this.ctx.catalog.categories.get(key)).filter(Boolean);
+            if (!categories.length) return;
+            const group = element('div', 'catalog-group');
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-labelledby', 'catalog-stage-' + stage.id);
+            const title = element('h3', 'catalog-stage', `${String(index + 1).padStart(2, '0')} · ${STAGE_NAMES[index]}`);
+            title.id = 'catalog-stage-' + stage.id;
+            group.append(title);
+            for (const category of categories) {
+                const button = element('button', 'part-item');
+                button.type = 'button';
+                button.dataset.category = category.key;
+                button.setAttribute('aria-pressed', 'false');
+                const count = category.assemblyCount ? `${category.assemblyCount} 组 · ${category.instances.length} 件` : category.instances.length + ' 件';
+                button.append(element('span', 'part-name', category.name), element('span', 'part-count', count));
+                button.onclick = () => this.selectCategory(category.key);
+                group.append(button);
+                this.navItems.set(category.key, button);
+            }
+            list.append(group);
+        });
         document.getElementById('model-size').textContent = '模型包络 · ' + dimensionText(this.ctx.catalog.dimensions);
         this.lastInteract = performance.now();
         // Browser scroll restoration can enter viewer mode before the GLB is ready.
-        if (this.ctx.controls.enabled) this.refit();
+        if (this.ctx.controls.enabled) {
+            this.announceSelection();
+            this.syncDrawer();
+            this.refit();
+        }
     }
 
     markInteract() {
@@ -125,13 +163,30 @@ export class Interactive {
     }
 
     visibleRect() {
-        if (!this.narrow) {
-            return viewportRect({ left: 300, right: this.panel.hidden ? 20 : 340, top: 110, bottom: 84 });
-        }
-        const sidebarHeight = this.sidebar.getBoundingClientRect().height;
+        const width = document.documentElement.clientWidth;
+        const height = window.innerHeight;
         const footer = document.getElementById('footer').getBoundingClientRect();
-        const footerHeight = Math.max(0, window.innerHeight - footer.top);
-        return viewportRect({ top: 120, bottom: sidebarHeight + Math.min(footerHeight, footer.height) + 16 });
+        const footerHeight = footer.bottom > 0 ? Math.max(0, Math.min(height - footer.top, footer.height)) : 0;
+        this.viewerUI.style.setProperty('--viewer-footer', `${footerHeight}px`);
+        const sidebar = this.sidebar.getBoundingClientRect();
+        const toolbar = document.getElementById('viewer-toolbar').getBoundingClientRect();
+        const panel = this.panel.getBoundingClientRect();
+        const hint = document.getElementById('hint');
+        const status = document.getElementById('viewer-status');
+        const sideDrawer = this.narrow && this.shortViewport && !this.sidebar.classList.contains('collapsed');
+        const left = this.narrow ? 16 : sidebar.right + 16;
+        const right = sideDrawer ? width - sidebar.left + 16 : this.narrow ? 16 : this.panel.hidden ? 20 : width - panel.left + 16;
+        // Hints and exceptional feedback share a slot, above the model on phones.
+        hint.style.left = status.style.left = `${left}px`;
+        hint.style.right = status.style.right = `${right}px`;
+        hint.style.top = this.narrow ? `${toolbar.bottom + 12}px` : 'auto';
+        hint.style.bottom = this.narrow ? 'auto' : `${footerHeight + 12}px`;
+        status.style.top = `${toolbar.bottom + 12}px`;
+        let top = toolbar.bottom + 12;
+        if (this.narrow && !hint.classList.contains('fade') && !status.textContent) top = hint.getBoundingClientRect().bottom + 12;
+        if (status.textContent) top = Math.max(top, status.getBoundingClientRect().bottom + 12);
+        const bottom = this.narrow && !sideDrawer ? height - sidebar.top + 16 : Math.max(footerHeight + 16, 40);
+        return viewportRect({ left, right, top, bottom });
     }
 
     focusBox() {
@@ -211,10 +266,15 @@ export class Interactive {
         this.markInteract();
         this.clearSelection();
         this.manuallyAdjusted = false;
-        this.sidebar.classList.remove('collapsed');
+        if (!this.shortViewport) this.sidebar.classList.remove('collapsed');
         this.syncDrawer();
         this.refit();
-        if (restoreFocus) (this.navItems.get(previousCategory) || document.getElementById('btn-drawer')).focus({ preventScroll: true });
+        this.announceSelection();
+        if (restoreFocus) {
+            const destination = this.sidebar.classList.contains('collapsed') ? document.getElementById('btn-drawer') : this.navItems.get(previousCategory);
+            destination?.focus({ preventScroll: true });
+            destination?.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     makeButton(text, action, className = 'text-button') {
@@ -247,13 +307,15 @@ export class Interactive {
     selectCategory(key) {
         const category = this.ctx.catalog.categories.get(key);
         if (!category) return;
+        const previousType = this.selectedType;
+        const restoreFocus = this.panel.contains(document.activeElement);
         this.markInteract();
         this.highlight(category.instances, key);
         this.selectedType = null;
         this.beginPanel(category.name, category.description, '← 分类目录', () => this.showWhole());
         this.panel.dataset.selection = 'category';
         this.panel.dataset.category = key;
-        this.panel.append(this.row('分类零件数', category.instances.length + ' 件'), this.row('零件种类', category.types.length + ' 种'), this.row('装配阶段', STAGE_NAMES[category.instances[0].stage]));
+        this.panel.append(this.row('当前选中', category.instances.length + ' 件'), this.row('零件种类', category.types.length + ' 种'), this.row('装配阶段', STAGE_NAMES[category.instances[0].stage]));
         if (category.assemblyCount) this.panel.append(this.row('整机电机数量', category.assemblyCount + ' 组'), this.row('每组组成零件', category.instances.length / category.assemblyCount + ' 件'));
         this.panel.append(element('h3', 'info-section-title', '包含零件'));
         const list = element('div', 'type-list');
@@ -262,8 +324,15 @@ export class Interactive {
             button.dataset.partKey = type.partKey;
             button.append(element('span', '', type.name), element('span', 'part-count', type.instances.length + ' 件'));
             list.append(button);
+            if (restoreFocus && type.partKey === previousType) this.returnTypeButton = button;
         }
         this.panel.append(list);
+        if (this.returnTypeButton) {
+            this.returnTypeButton.focus({ preventScroll: true });
+            this.returnTypeButton.scrollIntoView({ block: 'nearest' });
+            this.returnTypeButton = null;
+        }
+        this.announceSelection();
         this.manuallyAdjusted = false;
         this.refit(true);
     }
@@ -278,13 +347,14 @@ export class Interactive {
         this.panel.dataset.selection = instance ? 'instance' : 'type';
         this.panel.dataset.partKey = partKey;
         this.panel.dataset.highlightedMeshes = this.selectedPart.reduce((sum, selected) => sum + selected.meshes.length, 0);
-        this.panel.append(this.row('所属分类', this.ctx.catalog.categories.get(type.category).name), this.row('装配阶段', STAGE_NAMES[type.instances[0].stage]), this.row('整机同型数量', type.instances.length + ' 件'), this.row('当前选中', (instance ? 1 : type.instances.length) + ' 件'));
+        this.panel.append(this.row('当前选中', this.selectedPart.length + ' 件'), this.row('整机同型数量', type.instances.length + ' 件'), this.row('所属分类', this.ctx.catalog.categories.get(type.category).name), this.row('装配阶段', STAGE_NAMES[type.instances[0].stage]));
         if (type.dimensions) {
             this.panel.append(element('h3', 'info-section-title', '模型包络尺寸'), element('p', 'measurement', dimensionText(type.dimensions)), element('p', 'info-note', '按装配坐标轴 X × Y × Z 测量，数值来自模型几何，非厂家规格。'));
         }
         const details = element('details', 'engineering-details');
         details.append(element('summary', '', '原模型名称 / 工程编号'), element('p', 'engineering-code', partKey));
         this.panel.append(details);
+        this.announceSelection();
         this.manuallyAdjusted = false;
         this.refit(true);
     }
@@ -307,7 +377,8 @@ export class Interactive {
     syncDrawer() {
         const collapsed = this.narrow && this.sidebar.classList.contains('collapsed');
         const button = document.getElementById('btn-drawer');
-        button.textContent = collapsed ? '打开零件目录 ↑' : '零件目录 · 收起 ↓';
+        const selection = this.selectionSummary();
+        button.textContent = `${this.selectedPart ? selection : '零件目录'} · ${collapsed ? '展开 ↑' : '收起 ↓'}`;
         button.setAttribute('aria-expanded', String(!collapsed));
         document.getElementById('sidebar-body').inert = collapsed || !this.ctx.controls.enabled;
         const listHidden = this.narrow && this.sidebar.dataset.view === 'details';
@@ -315,8 +386,9 @@ export class Interactive {
     }
 
     onResize() {
-        const wasNarrow = this.narrow;
+        const wasShort = this.shortViewport;
         this.narrow = window.innerWidth < VIEWER_BREAKPOINT;
+        this.shortViewport = this.narrow && window.innerHeight <= 550;
         const destination = this.narrow ? document.getElementById('detail-slot') : this.viewerUI;
         if (this.panel.parentElement !== destination) {
             const focused = this.panel.contains(document.activeElement) ? document.activeElement : null;
@@ -324,21 +396,34 @@ export class Interactive {
             focused?.focus({ preventScroll: true });
         }
         if (!this.narrow) this.sidebar.classList.remove('collapsed');
+        else if (this.shortViewport && !wasShort) {
+            if (this.sidebar.contains(document.activeElement)) document.getElementById('btn-drawer').focus({ preventScroll: true });
+            this.sidebar.classList.add('collapsed');
+        }
         this.syncDrawer();
         if (this.ctx.controls.enabled) {
             // Refit in the same viewing direction; layout changes don't reset the orbit.
-            this.refit(this.manuallyAdjusted || wasNarrow === this.narrow);
+            this.refit(true);
         }
     }
 
     onModeChange(active) {
+        const fromExplore = this.focusOnEntry || document.activeElement === document.getElementById('btn-explore');
+        this.focusOnEntry = false;
+        if (!active && this.viewerUI.contains(document.activeElement)) document.activeElement.blur();
         this.viewerUI.inert = !active;
         this.camAnim = null;
         this.pointer = null;
         if (active) {
             this.lastInteract = performance.now();
+            document.getElementById('part-list').scrollTop = 0;
+            if (this.shortViewport) this.sidebar.classList.add('collapsed');
             this.showWhole();
+            if (fromExplore) {
+                (this.narrow ? document.getElementById('btn-drawer') : this.navItems.values().next().value)?.focus({ preventScroll: true });
+            }
             document.getElementById('hint').classList.remove('fade');
+            this.refit();
         } else {
             this.ctx.ui.explodeTarget = this.ctx.ui.explodeProgress = 0;
             this.isExploded = false;
@@ -347,16 +432,43 @@ export class Interactive {
             document.getElementById('btn-explode').textContent = '爆炸视图';
             document.getElementById('btn-explode').setAttribute('aria-pressed', 'false');
             this.clearSelection();
+            this.panelFocused = false;
         }
+        this.syncViewState(false);
         this.syncDrawer();
+    }
+
+    selectionSummary() {
+        if (!this.selectedPart) return '整机 · ' + (this.ctx.catalog?.total ?? '—') + ' 件';
+        const name = this.selectedType ? this.ctx.catalog.types.get(this.selectedType).name : this.ctx.catalog.categories.get(this.selectedCategory).name;
+        return `${name} · ${this.selectedPart.length} 件`;
+    }
+
+    announceSelection() {
+        if (!this.ctx.catalog) return;
+        document.getElementById('viewer-announcement').textContent = this.selectionSummary();
+    }
+
+    syncViewState(announce = true) {
+        const { explodeProgress: progress, explodeTarget: target } = this.ctx.ui;
+        const settled = progress === target;
+        const phase = settled ? (progress === 0 ? '组装状态' : '爆炸状态') : target > progress ? '展开中' : '复原中';
+        if (phase === this.lastViewPhase) return;
+        this.lastViewPhase = phase;
+        document.getElementById('view-state').textContent = phase;
+        if (announce && settled && this.ctx.controls.enabled) document.getElementById('viewer-announcement').textContent = phase + ' · ' + this.selectionSummary();
     }
 
     update(dt) {
         const { ctx } = this;
+        const previousProgress = ctx.ui.explodeProgress;
         const difference = ctx.ui.explodeTarget - ctx.ui.explodeProgress;
         ctx.ui.explodeProgress = Math.abs(difference) > 0.001 ? ctx.ui.explodeProgress + difference * (ctx.reducedMotion ? 1 : 1 - Math.exp(-dt * 5)) : ctx.ui.explodeTarget;
+        this.syncViewState();
         if (!ctx.controls.enabled) return;
-        if (this.pendingRefit && ctx.ui.explodeProgress === ctx.ui.explodeTarget) {
+        // Offsets are applied after update; wait one frame so reduced-motion fits
+        // also see the final geometry rather than the previous assembled pose.
+        if (this.pendingRefit && previousProgress === ctx.ui.explodeProgress && ctx.ui.explodeProgress === ctx.ui.explodeTarget) {
             this.pendingRefit = false;
             this.refit(true);
         }
@@ -368,7 +480,7 @@ export class Interactive {
             ctx.controls.target.lerpVectors(this.camAnim.fromTarget, this.camAnim.toTarget, ease);
             if (k >= 1) this.camAnim = null;
         }
-        ctx.controls.autoRotate = !ctx.reducedMotion && !this.selectedPart && !this.camAnim && performance.now() - this.lastInteract > 15000;
+        ctx.controls.autoRotate = !ctx.reducedMotion && !this.selectedPart && !this.camAnim && !this.panelFocused && performance.now() - this.lastInteract > 15000;
         ctx.controls.update();
     }
 }

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Crazyflie · 三维装配</title>
+    <meta name="description" content="基于 Bitcraze 官方 Crazyflie 2.1 公开模型的本地三维装配。">
+    <meta name="theme-color" content="#081016">
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./css/crazyflie.css?v=20261222-28">
+</head>
+<body class="cf-page">
+    <header class="cf-topbar">
+        <div class="cf-brand">
+            <a class="cf-back" href="./index.html" aria-label="返回原无人机模型">←</a>
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M8 8L24 24M8 24L24 8"/><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/>
+            </svg>
+            <strong>Crazyflie <b>2.1</b></strong>
+        </div>
+        <div class="cf-top-actions">
+            <button id="cf-toggle-parts" type="button" aria-expanded="false" aria-controls="cf-sidebar-content">零件目录</button>
+            <button id="cf-guide-toggle" type="button" aria-expanded="false" aria-controls="cf-guide">装配指南</button>
+            <button id="cf-reset" type="button" title="重新开始">重置</button>
+        </div>
+    </header>
+    <main class="cf-shell">
+        <aside class="cf-sidebar" aria-label="零件目录">
+            <div id="cf-sidebar-content" class="cf-sidebar-content" inert>
+                <section class="cf-project-card">
+                    <div class="cf-spec-grid" id="cf-spec-grid"></div>
+                </section>
+                <div class="cf-section-heading"><span>零件</span><span id="cf-parts-count">—</span></div>
+                <div id="cf-part-list" class="cf-part-list"></div>
+            </div>
+        </aside>
+
+        <section class="cf-workspace" aria-label="三维装配步骤">
+            <div class="cf-stage-head">
+                <div>
+                    <p id="cf-step-kicker" class="cf-eyebrow">01 / 07 · 方向</p>
+                    <h1 id="cf-step-title">识别主板方向</h1>
+                    <p id="cf-step-subtitle">把板面方向固定下来，后续所有 M1–M4 都以这个方向为准。</p>
+                </div>
+                <div class="cf-guide-actions">
+                        <button id="cf-prev" class="cf-button secondary" type="button">← 上一步</button>
+                        <button id="cf-next" class="cf-button primary" type="button">下一步 →</button>
+                    
+                    <button id="cf-play" aria-label="播放或暂停装配" class="cf-play-button" type="button" aria-pressed="false"><span>▶</span><span>播放</span></button></div>
+                <div class="cf-stage-metrics" hidden>
+                    <span><b id="cf-progress-current">01</b><small>/ 07</small></span>
+                    <span id="cf-mode-label">装配模式</span>
+                </div>
+            </div>
+            <div id="cf-canvas-wrap" class="cf-canvas-wrap">
+                <canvas id="cf-canvas" tabindex="0" aria-label="Crazyflie 2.1 三维装配模型。拖动旋转，滚轮缩放，点击查看零件。"></canvas>
+                <div id="cf-local-warning" class="cf-local-warning">
+                    <strong>需要通过本地服务器打开</strong>
+                    <span>请双击项目根目录的 <code>start-crazyflie.command</code>，或运行 <code>python3 -m http.server 8765 --bind 127.0.0.1</code> 后访问 <code>http://127.0.0.1:8765/crazyflie.html</code>。</span>
+                </div>
+                <div id="cf-loading" class="cf-loading"><span class="cf-spinner"></span>正在加载详细 Blender 模型</div>
+                <div id="cf-callouts" class="cf-callouts" aria-hidden="true"></div>
+                <div class="cf-canvas-chip"><span class="cf-chip-dot"></span><span id="cf-canvas-state">步骤 01 · 控制板</span></div>
+                <div class="cf-canvas-hint">拖动旋转 · 滚轮缩放 · 点击查看</div>
+                <div id="cf-plugs" hidden></div>
+                <output id="cf-plug-status" hidden></output>
+                <div id="cf-hover-label" class="cf-hover-label" role="status" hidden></div>
+            </div>
+            <div class="cf-canvas-toolbar" aria-label="三维控制">
+                <button id="cf-practice" class="cf-tool" type="button" aria-pressed="false" hidden>插拔练习</button>
+                <button id="cf-wires" class="cf-tool active" type="button" aria-label="显示或隐藏走线" aria-pressed="true"><span aria-hidden="true">⌁</span> 走线</button>
+                <button id="cf-explode" class="cf-tool" type="button" aria-label="显示或还原拆解视图" aria-pressed="false"><span aria-hidden="true">⇕</span> 拆解</button>
+                <button id="cf-rotate" class="cf-tool" type="button" aria-label="开启或暂停自动旋转" aria-pressed="false"><span aria-hidden="true">↻</span> 旋转</button>
+                <button id="cf-bottom-view" class="cf-tool" type="button" aria-label="从底部查看走线与插头"><span aria-hidden="true">⌄</span> 底视</button>
+                <button id="cf-top-view" class="cf-tool" type="button" aria-label="切换俯视"><span aria-hidden="true">⊙</span> 俯视</button>
+                <button id="cf-home-view" class="cf-tool" type="button" aria-label="恢复默认三维视角"><span aria-hidden="true">◇</span> 复位</button>
+                <button id="cf-labels" class="cf-tool" type="button" aria-label="显示或隐藏步骤标注" aria-pressed="false"><span aria-hidden="true">＋</span> 标注</button>
+                <span class="cf-toolbar-help">Esc 取消选择 · F 聚焦 · R 复位</span>
+            </div>
+            <nav id="cf-timeline" class="cf-timeline" aria-label="装配步骤"></nav>
+            <div class="cf-inspector-dock"><div class="cf-inspector-clip">
+                <section id="cf-part-inspector" class="cf-part-inspector" aria-labelledby="cf-inspector-title">
+                    <div class="cf-inspector-heading"><span id="cf-inspector-eyebrow">零件介绍</span><button id="cf-part-close" class="cf-part-close" type="button" aria-label="关闭零件介绍" hidden>×</button></div>
+                    <h2 id="cf-inspector-title" aria-live="polite">点击模型，认识零件</h2>
+                    <p id="cf-inspector-role" class="cf-inspector-role">悬停高亮，点击查看作用与安装方法。</p>
+                    <details id="cf-inspector-details" class="cf-inspector-details" hidden><summary>安装与规格</summary>
+                        <p id="cf-dialog-category" class="cf-eyebrow">零件说明</p>
+                        <p id="cf-dialog-quantity" class="cf-dialog-quantity">—</p>
+                        <div class="cf-dialog-block"><strong>装配要点</strong><p id="cf-dialog-install">—</p></div>
+                        <div class="cf-dialog-block"><strong>小知识</strong><p id="cf-dialog-fact">—</p></div>
+                    </details>
+                </section>
+            </div></div>
+        </section>
+
+        <aside id="cf-guide" class="cf-guide" aria-label="当前步骤说明">
+            <div class="cf-guide-scroll">
+                <section class="cf-guide-card cf-guide-main">
+                    <div class="cf-guide-label"><span>当前步骤</span><span id="cf-guide-step">01 / 07</span></div>
+                    <p id="cf-guide-detail">先辨认板边接口和 M1–M4 标记。</p>
+                </section>
+
+                <details class="cf-guide-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>本步部件</span>
+                        <span id="cf-step-parts-count">—</span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <div id="cf-step-parts" class="cf-step-parts"></div>
+                </details>
+
+                <details class="cf-guide-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>连接路径</span>
+                        <span></span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <div id="cf-connection-list" class="cf-connection-list"></div>
+                </details>
+
+                <details class="cf-guide-card cf-check-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>装配检查</span>
+                        <span id="cf-check-count">0 / 0</span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <div id="cf-check-list" class="cf-check-list"></div>
+                </details>
+
+                <details class="cf-guide-card cf-note-card cf-disclosure">
+                    <summary class="cf-card-heading">
+                        <span>提示</span>
+                        <span class="cf-summary-mark" aria-hidden="true">＋</span>
+                    </summary>
+                    <p id="cf-step-note">Crazyflie 2.x 的飞控不是一块单独外挂的 PX4 板，而是集成在控制板上的系统。</p>
+                </details>
+            </div>
+            <footer class="cf-sources">
+                <p>官方资料</p>
+                <div id="cf-source-links"></div>
+            </footer>
+        </aside>
+    </main>
+
+    <script type="importmap">
+    {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
+    </script>
+    <script type="module" src="./js/crazyflie.js?v=20261222-30"></script>
+</body>
+</html>

@@ -7,12 +7,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { classify, STAGES, stageIndexOf, VIEWER_BREAKPOINT } from './data.js?v=20261008-14';
-import { buildCatalog } from './catalog.js?v=20261008-14';
-import { createFrameProbe } from './frame-metrics.js?v=20261008-14';
-import { applyNarrativeAppearance } from './appearance.js?v=20261008-14';
-import { Narrative } from './narrative.js?v=20261008-14';
-import { Interactive } from './interactive.js?v=20261008-14';
+import { classify, STAGES, stageIndexOf, VIEWER_BREAKPOINT } from './data.js?v=20261018-3';
+import { buildCatalog } from './catalog.js?v=20261018-3';
+import { createFrameProbe } from './frame-metrics.js?v=20261018-3';
+import { applyNarrativeAppearance } from './appearance.js?v=20261018-3';
+import { Narrative } from './narrative.js?v=20261018-3';
+import { Interactive } from './interactive.js?v=20261018-3';
 
 function showLoadError(error) {
     console.error('查看器加载失败', error);
@@ -94,11 +94,11 @@ function startViewer() {
     }
 
     const glow = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.5, 1.5),
+        new THREE.PlaneGeometry(0.9, 0.9),
         new THREE.MeshBasicMaterial({
             map: makeGlowTexture(),
             transparent: true,
-            opacity: 0.13,
+            opacity: 0.06,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
         })
@@ -141,7 +141,7 @@ function startViewer() {
         composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
         const bloom = new UnrealBloomPass(
-            new THREE.Vector2(viewportWidth(), window.innerHeight), 0.22, 0.55, 0.85
+            new THREE.Vector2(viewportWidth(), window.innerHeight), 0.14, 0.55, 0.85
         );
         composer.addPass(bloom);
         composer.addPass(new OutputPass());

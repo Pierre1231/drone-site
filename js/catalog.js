@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/build/three.module.js';
-import { classify, stageIndexOf, STAGES, CATEGORY_META, PART_META } from './data.js?v=20261008-14';
+import { classify, stageIndexOf, STAGES, CATEGORY_META, PART_META } from './data.js?v=20261018-3';
 
 /** Build once, before any assembly/explosion offsets. Each node is one instance. */
 export function buildCatalog(meshes) {

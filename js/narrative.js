@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three/build/three.module.js';
-import { VIEWER_BREAKPOINT, STAGE_NAMES } from './data.js?v=20261008-14';
-import { boundsOfInstances, pointsOfInstances } from './catalog.js?v=20261008-14';
-import { fitBox, viewportRect } from './framing.js?v=20261008-14';
-import { assemblyProgress, completedCount } from './assembly.js?v=20261008-14';
+import { VIEWER_BREAKPOINT, STAGE_NAMES } from './data.js?v=20261018-3';
+import { boundsOfInstances, pointsOfInstances } from './catalog.js?v=20261018-3';
+import { fitBox, viewportRect } from './framing.js?v=20261018-3';
+import { assemblyProgress, completedCount } from './assembly.js?v=20261018-3';
 
 const clamp01 = value => Math.max(0, Math.min(1, value));
 const smoothstep = value => value * value * (3 - 2 * value);
@@ -34,17 +34,33 @@ export class Narrative {
         window.addEventListener('wheel', cancelSnap, { passive: true });
         window.addEventListener('touchstart', cancelSnap, { passive: true });
         document.getElementById('btn-start').onclick = () => this.goToPage(this.snap.points[1]);
-        document.getElementById('btn-explore').onclick = () => this.goToPage(this.metrics.interactive.top);
+        document.getElementById('btn-explore').onclick = () => this.enterDirectory();
+        document.getElementById('btn-stage-explore').onclick = () => this.enterDirectory();
         this.measure();
     }
 
+    enterDirectory() {
+        // Chapter cards become inert during the scroll, before viewer mode
+        // starts. Carry the intended focus across that gap for every entry.
+        this.ctx.interactive.focusOnEntry = true;
+        this.goToPage(this.metrics.interactive.top);
+    }
+
     buildRail() {
-        this.ticks = ['整机介绍', ...STAGE_NAMES].map((label, index) => {
+        this.ticks = ['整机介绍', ...STAGE_NAMES, '零件目录'].map((label, index) => {
+            const directory = index === STAGE_NAMES.length + 1;
             const button = document.createElement('button');
-            button.className = 'tick';
-            button.textContent = String(index).padStart(2, '0');
-            button.setAttribute('aria-label', (index ? '阶段 ' + index + '：' : '') + label);
-            button.onclick = () => this.goToPage(this.snap.points[index]);
+            button.type = 'button';
+            button.className = directory ? 'tick tick-directory' : 'tick';
+            const name = document.createElement('span');
+            name.className = 'tick-label';
+            name.textContent = label;
+            name.setAttribute('aria-hidden', 'true');
+            const number = document.createElement('span');
+            number.textContent = directory ? '→' : String(index).padStart(2, '0');
+            button.append(name, number);
+            button.setAttribute('aria-label', (index && !directory ? '阶段 ' + index + '：' : '') + label);
+            button.onclick = () => directory ? this.enterDirectory() : this.goToPage(this.snap.points[index]);
             this.rail.append(button);
             return button;
         });
@@ -129,15 +145,22 @@ export class Narrative {
     computePoses() {
         const { ctx } = this;
         const desktop = window.innerWidth >= VIEWER_BREAKPOINT;
+        // Labels occupy their full width even when hidden, so hover/focus never
+        // changes the camera or lets a chapter label cover the subject.
+        const railInset = desktop ? Math.max(60, window.innerWidth - this.rail.getBoundingClientRect().left + 24) : 0;
         const directions = [new THREE.Vector3(0.72, 0.5, 0.68), new THREE.Vector3(1, 0.45, 0.6), new THREE.Vector3(0.32, 1, 0.42), new THREE.Vector3(0.2, 0.4, 1), new THREE.Vector3(-1, 0.28, 0.45)];
         const openingRect = desktop
-            ? viewportRect({ left: window.innerWidth * .52, right: 80, top: window.innerHeight < 550 ? 82 : 110, bottom: 100 })
+            ? viewportRect({ left: window.innerWidth * .52, right: railInset, top: window.innerHeight < 550 ? 82 : 110, bottom: 100 })
             : viewportRect();
         const openingBox = desktop ? ctx.catalog.openingBox : ctx.catalog.box.clone().expandByScalar(0.11);
         const poses = [fitBox(ctx.camera, openingBox, openingRect, new THREE.Vector3(0.72, 0.6, 0.8), desktop ? 0.92 : 0.82, desktop ? ctx.catalog.openingPoints : null)];
         poses[0].drift = 0.5;
         ctx.catalog.stages.forEach((instances, index) => {
-            const rect = desktop ? viewportRect({ left: Math.min(470, window.innerWidth * 0.38), right: 60 }) : viewportRect({ top: 82, bottom: Math.min(window.innerHeight * 0.43, 310) });
+            const card = this.cards[index].getBoundingClientRect();
+            const cardTop = this.cardPositions[index].top - (this.metrics.stages[index].center - this.metrics.vh / 2);
+            const rect = desktop
+                ? viewportRect({ left: card.right + 24, right: railInset })
+                : viewportRect({ top: 82, bottom: Math.max(40, this.metrics.vh - cardTop + 16) });
             const box = boundsOfInstances(instances, true);
             if (index >= 2) box.expandByScalar(index === 4 ? 0.012 : 0.035);
             poses.push(fitBox(ctx.camera, box, rect, directions[index], 0.72));
@@ -184,13 +207,13 @@ export class Narrative {
         document.body.classList.toggle('interactive-mode', interactive);
         this.ctx.controls.enabled = interactive;
         this.ctx.canvas.style.touchAction = interactive ? 'none' : 'pan-y';
-        this.hudMode.textContent = interactive ? 'INTERACTIVE MODE' : 'ASSEMBLY MODE';
         this.rail.inert = interactive;
         if (interactive) this.ctx.controls.target.copy(this.curTarget);
         this.ctx.interactive.onModeChange(interactive);
     }
 
     returnToAssembly() {
+        this.focusComplete = true;
         this.setMode('narrative');
         this.goToPage(this.metrics.complete.top);
     }
@@ -221,10 +244,19 @@ export class Narrative {
         });
         const banner = document.querySelector('.complete-banner');
         const bannerY = this.metrics.complete.top - window.scrollY + banner.offsetTop;
-        banner.classList.toggle('in', this.assembledCount === this.totalParts && bannerY >= 76 && bannerY + banner.offsetHeight <= vh - 24);
+        const bannerVisible = this.assembledCount === this.totalParts && bannerY >= 76 && bannerY + banner.offsetHeight <= vh - 24;
+        banner.classList.toggle('in', bannerVisible);
+        banner.inert = !bannerVisible;
+        if (bannerVisible && this.focusComplete) {
+            document.getElementById('btn-explore').focus({ preventScroll: true });
+            this.focusComplete = false;
+        }
         const probe = sp + vh / 2;
         let activeTick = 0;
         [this.metrics.hero.center, ...this.metrics.stages.map(stage => stage.center)].forEach((center, index) => { if (probe >= center - vh * 0.25) activeTick = index; });
+        const chapter = this.mode === 'interactive' ? '零件浏览' : probe >= this.metrics.complete.center - vh * .25 ? '装配完成' : activeTick ? `${String(activeTick).padStart(2, '0')} / 05 · ${STAGE_NAMES[activeTick - 1]}` : '整机介绍';
+        if (this.hudMode.textContent !== chapter) this.hudMode.textContent = chapter;
+        if (chapter === '装配完成' || this.mode === 'interactive') activeTick = -1;
         this.ticks.forEach((tick, index) => {
             tick.classList.toggle('active', index === activeTick);
             if (index === activeTick) tick.setAttribute('aria-current', 'step');

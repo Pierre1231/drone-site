@@ -1,0 +1,223 @@
+{
+  "date": "2026-10-18",
+  "environment": "Codex in-app browser; simulated viewports",
+  "checks": [
+    {
+      "name": "1024-detail-after",
+      "cards": [],
+      "chapter": "零件浏览",
+      "count": "231 / 231",
+      "focused": "支柱56 件",
+      "height": 768,
+      "overflow": 0,
+      "width": 1024
+    },
+    {
+      "name": "desktop-hero-after",
+      "cards": [],
+      "chapter": "整机介绍",
+      "count": "000 / 231",
+      "focused": "\n    \n        \n        电池 · 1 件\n        \n        \n            \n            \n    ",
+      "height": 900,
+      "overflow": 0,
+      "width": 1440
+    },
+    {
+      "name": "desktop-stage01-after",
+      "cards": [
+        {
+          "bottom": 620.4921875,
+          "height": 340.984375,
+          "left": 56,
+          "right": 476,
+          "top": 279.5078125,
+          "width": 420,
+          "x": 56,
+          "y": 279.5078125
+        }
+      ],
+      "chapter": "01 / 05 · 机架骨架",
+      "count": "147 / 231",
+      "focused": "阶段 1：机架骨架",
+      "height": 900,
+      "overflow": 0,
+      "width": 1440
+    },
+    {
+      "name": "desktop-stage02-after",
+      "cards": [
+        {
+          "bottom": 606.890625,
+          "height": 313.7890625,
+          "left": 56,
+          "right": 476,
+          "top": 293.1015625,
+          "width": 420,
+          "x": 56,
+          "y": 293.1015625
+        }
+      ],
+      "chapter": "02 / 05 · 动力系统",
+      "count": "220 / 231",
+      "focused": "阶段 2：动力系统",
+      "height": 900,
+      "overflow": 0,
+      "width": 1440
+    },
+    {
+      "name": "desktop-stage03-after",
+      "cards": [
+        {
+          "bottom": 594.890625,
+          "height": 289.7890625,
+          "left": 56,
+          "right": 476,
+          "top": 305.1015625,
+          "width": 420,
+          "x": 56,
+          "y": 305.1015625
+        }
+      ],
+      "chapter": "03 / 05 · 航电核心",
+      "count": "223 / 231",
+      "focused": "阶段 3：航电核心",
+      "height": 900,
+      "overflow": 0,
+      "width": 1440
+    },
+    {
+      "name": "desktop-stage04-after",
+      "cards": [
+        {
+          "bottom": 594.890625,
+          "height": 289.7890625,
+          "left": 56,
+          "right": 476,
+          "top": 305.1015625,
+          "width": 420,
+          "x": 56,
+          "y": 305.1015625
+        }
+      ],
+      "chapter": "04 / 05 · 视觉感知",
+      "count": "226 / 231",
+      "focused": "阶段 4：视觉感知",
+      "height": 900,
+      "overflow": 0,
+      "width": 1440
+    },
+    {
+      "name": "desktop-stage05-after",
+      "cards": [
+        {
+          "bottom": 606.890625,
+          "height": 313.7890625,
+          "left": 56,
+          "right": 476,
+          "top": 293.1015625,
+          "width": 420,
+          "x": 56,
+          "y": 293.1015625
+        }
+      ],
+      "chapter": "05 / 05 · 能源系统",
+      "count": "231 / 231",
+      "focused": "阶段 5：能源系统",
+      "height": 900,
+      "overflow": 0,
+      "width": 1440
+    },
+    {
+      "name": "mobile-stage05-after",
+      "cards": [
+        {
+          "bottom": 819.796875,
+          "height": 258.0859375,
+          "left": 20,
+          "right": 365,
+          "top": 561.7109375,
+          "width": 345,
+          "x": 20,
+          "y": 561.7109375
+        }
+      ],
+      "chapter": "05 / 05 · 能源系统",
+      "count": "231 / 231",
+      "focused": "\n    \n        \n        电池 · 1 件\n        \n        \n            \n            \n    ",
+      "height": 852,
+      "overflow": 0,
+      "width": 393
+    },
+    {
+      "name": "320-stage05-after",
+      "cards": [
+        {
+          "bottom": 708,
+          "height": 307.6796875,
+          "left": 20,
+          "right": 292,
+          "top": 400.3203125,
+          "width": 272,
+          "x": 20,
+          "y": 400.3203125
+        }
+      ],
+      "chapter": "05 / 05 · 能源系统",
+      "count": "231 / 231",
+      "focused": "\n    \n        \n        电池 · 1 件\n        \n        \n            \n            \n    ",
+      "height": 740,
+      "overflow": 0,
+      "width": 320
+    },
+    {
+      "name": "320-complete-after",
+      "cards": [],
+      "chapter": "装配完成",
+      "count": "231 / 231",
+      "focused": "\n    \n        \n        电池 · 1 件\n        \n        \n            \n            \n    ",
+      "height": 740,
+      "overflow": 0,
+      "width": 320
+    },
+    {
+      "name": "mobile-motor-after",
+      "cards": [],
+      "chapter": "零件浏览",
+      "count": "231 / 231",
+      "focused": "← 分类目录",
+      "height": 852,
+      "overflow": 0,
+      "width": 393
+    },
+    {
+      "name": "mobile-instance-after",
+      "cards": [],
+      "chapter": "零件浏览",
+      "count": "231 / 231",
+      "focused": "← 返回分类",
+      "height": 852,
+      "overflow": 0,
+      "width": 393
+    },
+    {
+      "name": "mobile-hero-after",
+      "cards": [],
+      "chapter": "整机介绍",
+      "count": "000 / 231",
+      "focused": "\n    \n        \n        电池 · 1 件\n        \n        \n            \n            \n    ",
+      "height": 852,
+      "overflow": 0,
+      "width": 393
+    },
+    {
+      "name": "320-hero-after",
+      "cards": [],
+      "chapter": "整机介绍",
+      "count": "000 / 231",
+      "focused": "\n    \n        \n        电池 · 1 件\n        \n        \n            \n            \n    ",
+      "height": 740,
+      "overflow": 0,
+      "width": 320
+    }
+  ]
+}
