@@ -14,6 +14,19 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 在 macOS 上也可以直接双击项目根目录的 `start-crazyflie.command`。它会启动仅绑定到 `127.0.0.1` 的本地服务器，并打开 `http://127.0.0.1:8765/crazyflie.html`。保持弹出的终端窗口打开即可。
 
+## LJJ 电子组件与线束
+
+网页加载 `assets/ljj.glb`。原始 `assets/drone.glb` 保留为重建输入。在项目根目录运行以下命令可生成可编辑的 Blender 场景、网页模型与分层检查图。
+
+```sh
+blender -b --python-exit-code 1 -P blender/build_ljj.py
+blender -b --python-exit-code 1 -P blender/check_ljj.py
+```
+
+计算模组和载板沿用原始 CAD 轮廓及接口，材质参考 [Jetson TX2 NX](https://www.waveshare.com/wiki/Jetson_TX2_NX) 和 [Seeed A203 V2](https://files.seeedstudio.com/wiki/reComputer/A203-V2-Carrier-Board-Specification.pdf)。[电调布局](https://savobajic.ca/projects/personal/esc/)、[分电板](https://holybro.com/products/pixhawk-4-power-module-pm07) 和 [软包电池](https://alofthobbies.com/products/tattu-3s-2300mah-45c-xt60) 仅作外观参考。电池标签、飞控外壳、插座及路径为教学示意，具体料号、极性、稳压与电气连接未经实机核对，请勿按图接电。
+
+线束在关联组件归位后淡入，拆解时隐藏。检查脚本核对装配位线束与两端组件的几何接触、不同线束之间以及与选定结构件之间的相交情况。未模拟线束内部单根导线之间的接触或动态受力。
+
 ## Crazyflie 教学原型
 
 [查看整机](http://127.0.0.1:8765/crazyflie.html#assembled) · [从控制板开始装配](http://127.0.0.1:8765/crazyflie.html)
@@ -35,7 +48,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 - `js/narrative.js`：滚动装配、完成镜头及章节位置保持。
 - `js/interactive.js`：分类 → 零件、画布拾取、爆炸/重置、返回装配和响应式抽屉。
 
-模型实际数据：231 个逻辑实例、38 种零件、12 类、296 个渲染子网格。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
+模型实际数据：231 个逻辑实例、38 种零件、12 类、283 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
 
 ## 校验
 

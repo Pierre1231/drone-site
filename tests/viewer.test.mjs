@@ -10,7 +10,7 @@ import { Narrative, mapScrollBetweenLayouts, powerFocusAt } from '../js/narrativ
 import { applyNarrativeAppearance } from '../js/appearance.js';
 import { Interactive } from '../js/interactive.js';
 
-const buffer = readFileSync(new URL('../assets/drone.glb', import.meta.url));
+const buffer = readFileSync(new URL('../assets/ljj.glb', import.meta.url));
 const gltf = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString());
 function modelFixture() {
     const root = new THREE.Group();
@@ -42,7 +42,7 @@ const fixture = modelFixture();
 
 test('actual GLB counts, category and stage totals use logical instances', () => {
     const { catalog, meshes } = fixture;
-    assert.equal(meshes.length, 296);
+    assert.equal(meshes.length, 283);
     assert.equal(catalog.total, 231);
     assert.equal(catalog.types.size, 38);
     assert.equal(catalog.categories.size, 12);
@@ -560,3 +560,34 @@ test('short screens collapse on entry and orientation change while preserving ma
     viewer.onResize();
     assert.equal(viewer.sidebar.classList.contains('collapsed'), true);
 }, 852, 393));
+
+test('LJJ looms follow both endpoint groups without adding phantom parts', async () => {
+    const {bindHarness} = await import('../js/ljj-harness.js');
+    const root = new THREE.Group();
+    const {catalog} = modelFixture();
+    for (const n of gltf.nodes.filter(n => n.extras?.loom)) {
+        const group = new THREE.Group();
+        group.userData.loom = n.extras.loom;
+        group.name = n.name;
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+        root.add(group);
+    }
+    assert.equal(root.children.length,17);
+    const update = bindHarness(root,catalog);
+    const draw = (progress=0) => update(1/60,{explodeProgress:progress},null,true);
+    draw();
+    assert.ok(root.children.every(g=>!g.visible));
+    for (const i of catalog.instances) i.assemble = 1;
+    draw();
+    assert.ok(root.children.every(g=>g.visible));
+    for (const [key,category] of catalog.categories) {
+        category.instances[0].assemble=0;
+        draw();
+        for(const g of root.children) assert.equal(g.visible,!g.userData.loom.includes(key));
+        category.instances[0].assemble=1;
+    }
+    draw(.25);
+    assert.ok(root.children.every(g=>!g.visible));
+    update(.05,{explodeProgress:0},null,false);
+    assert.equal(root.children[0].children[0].material.opacity,.2);
+});

@@ -1,3 +1,4 @@
+import { bindHarness } from './ljj-harness.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -183,7 +184,7 @@ function startViewer() {
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
-    loader.load('assets/drone.glb', (gltf) => {
+    loader.load('assets/ljj.glb?v=1', (gltf) => {
         try {
         const model = gltf.scene;
 
@@ -224,6 +225,7 @@ function startViewer() {
         scene.add(model);
         model.updateMatrixWorld(true);
         ctx.catalog = buildCatalog(ctx.parts);
+        ctx.updateHarness = bindHarness(model, ctx.catalog);
         document.querySelectorAll('[data-total-parts]').forEach(el => { el.textContent = ctx.catalog.total; });
         document.getElementById('catalog-stats').textContent = `${ctx.catalog.total} 个零件 · ${ctx.catalog.types.size} 种 · ${ctx.catalog.categories.size} 类`;
         document.querySelectorAll('[data-spec-category]').forEach(el => {
@@ -286,6 +288,7 @@ function startViewer() {
         narrative.update(dt);
         interactive.update(dt);
         if (ctx.catalog) applyPartOffsets();
+        ctx.updateHarness?.(dt, ctx.ui, interactive.selectedCategory, ctx.reducedMotion);
 
         renderer.info.reset();
         if (composer) composer.render();
