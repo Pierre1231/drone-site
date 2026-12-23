@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { advancePointer, findPickableId, highlightColor, pointerIsClick, prepareCloseups } from './crazyflie-interaction.js?v=20261223-closeup';
 const ljj = document.body.dataset.aircraft === 'ljj';
 const profile = ljj ? await import('./ljj-lab.js?v=pi5-2') : await import('./crazyflie-data.js?v=20261222-21');
-const { CF_CONNECTIONS, CF_PARTS, CF_SOURCES, CF_SPECS, CF_STEPS, cfPart, cfStep } = profile;
+const { CF_CONNECTIONS, CF_PARTS, CF_SPECS, CF_STEPS, cfPart, cfStep } = profile;
 
 const MODEL_ROOT = './assets/crazyflie/';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -209,7 +209,6 @@ class CrazyflieLab {
         this.bindUI();
         this.renderSpecs();
         this.renderPartsList();
-        this.renderSources();
         this.renderTimeline();
         this.resize();
         this.loadModel();
@@ -625,18 +624,6 @@ class CrazyflieLab {
         }));
     }
 
-    renderSources() {
-        const root = document.getElementById('cf-source-links');
-        root.replaceChildren(...CF_SOURCES.map(source => {
-            const link = document.createElement('a');
-            link.href = source.href;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = `${source.label} ↗`;
-            return link;
-        }));
-    }
-
     bindUI() {
         document.getElementById('cf-guide-toggle').addEventListener('click', event => {
             const open = event.currentTarget.getAttribute('aria-expanded') !== 'true';
@@ -878,7 +865,6 @@ class CrazyflieLab {
         document.getElementById('cf-guide-step').textContent = `${String(next + 1).padStart(2, '0')} / ${String(CF_STEPS.length).padStart(2, '0')}`;
         document.getElementById('cf-progress-current').textContent = String(next + 1).padStart(2, '0');
         document.getElementById('cf-guide-detail').textContent = step.detail;
-        document.getElementById('cf-step-note').textContent = step.note;
         document.getElementById('cf-canvas-state').textContent = `步骤 ${String(next + 1).padStart(2, '0')} · ${step.tab || ['控制板', '电机与安装座', '电机走线', '电池座', '电池与插头', '螺旋桨', '整机'][next]}`;
         this.renderStepParts(step);
         this.renderConnections(step);
@@ -1246,8 +1232,6 @@ class CrazyflieLab {
         if (this.closeup) this.closePart();
         this.clearHoveredPart();
         if (id.endsWith('-wires') && !this.showWires) document.getElementById('cf-wires').click();
-        this.setPartsExpanded(false);
-        this.setGuide(false);
         document.getElementById('cf-inspector-details').open = false;
         this.selectPart(id);
         if (!ljj) this.beginCloseup(id);

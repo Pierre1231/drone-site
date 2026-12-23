@@ -143,9 +143,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cf-accent); out
 .cf-check-row input { appearance: none; width: 14px; height: 14px; flex-shrink: 0; margin: 1px 0 0; border: 1px solid var(--cf-line-strong); background: transparent; }
 .cf-check-row input:checked { border-color: var(--cf-accent); background: var(--cf-accent); box-shadow: inset 0 0 0 3px var(--cf-panel); }
 .cf-check-row input:checked + span { color: var(--cf-text); }
-.cf-note-card { border: 0; padding-bottom: 0; }
-.cf-note-card .cf-card-heading { padding: 0; }
-.cf-note-card > p:last-child { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid var(--cf-accent-2); color: var(--cf-muted); font-size: 11px; line-height: 1.65; }
 .cf-sources { flex-shrink: 0; padding: 12px 20px 16px; border-top: 1px solid var(--cf-line); color: var(--cf-dim); font: 9px/1.5 var(--cf-mono); }
 .cf-sources p { margin: 0 0 6px; color: var(--cf-muted); }
 .cf-sources a { display: inline-block; margin-right: 10px; color: var(--cf-dim); }
@@ -173,7 +170,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cf-accent); out
     .cf-workspace { order: 1; min-height: 680px; }
     .cf-guide { order: 3; border-left: 0; border-top: 1px solid var(--cf-line); }
     .cf-guide-scroll { overflow: visible; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 20px; }
-    .cf-guide-main, .cf-note-card { grid-column: 1 / -1; }
+    .cf-guide-main { grid-column: 1 / -1; }
     .cf-sources { border-top: 0; }
 }
 
@@ -1271,4 +1268,162 @@ body.cf-page {
     .cf-shell .cf-tool-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; color: var(--cf-muted); background: transparent; font: 500 11px/1.2 var(--cf-sans); text-align: left; white-space: nowrap; }
     .cf-shell .cf-tool-option:hover { color: var(--cf-accent); background: #eaf1ff; }
     .cf-shell .cf-tool-option .cf-tool-icon { width: 17px; height: 17px; flex: 0 0 auto; }
+}
+
+/* Keep the guide quiet and structured when it opens beside the model. */
+.cf-shell .cf-guide {
+    background: #f7f9fc;
+    border-left-color: #e1e6ef;
+    box-shadow: -12px 0 30px rgba(30, 45, 65, .08);
+}
+
+.cf-shell.guide-open .cf-guide {
+    background: #f7f9fc;
+}
+
+.cf-shell .cf-guide-scroll {
+    display: block;
+    padding: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.cf-shell .cf-guide-main {
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(30, 45, 65, .06);
+}
+
+.cf-shell .cf-guide-label {
+    align-items: center;
+    color: var(--cf-accent);
+    font: 600 10px/1.2 var(--cf-sans);
+    letter-spacing: .02em;
+    text-transform: none;
+}
+
+.cf-shell .cf-guide-label span:last-child {
+    color: #7b8794;
+    font: 500 10px/1 var(--cf-mono);
+}
+
+.cf-shell .cf-guide-main > p {
+    margin-top: 12px;
+    color: #5f6b7a;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.cf-shell .cf-guide-card.cf-disclosure {
+    margin-top: 10px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(30, 45, 65, .035);
+}
+
+.cf-shell .cf-disclosure .cf-card-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    min-height: 50px;
+    padding: 0 16px;
+    color: #263238;
+    font: 600 12px/1.2 var(--cf-sans);
+    letter-spacing: 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.cf-shell .cf-disclosure .cf-card-heading::-webkit-details-marker {
+    display: none;
+}
+
+.cf-shell .cf-disclosure[open] .cf-card-heading {
+    border-bottom: 1px solid #edf1f5;
+}
+
+.cf-shell .cf-disclosure .cf-card-heading span:nth-child(2) {
+    color: #8793a1;
+    font: 500 10px/1 var(--cf-mono);
+}
+
+.cf-shell .cf-summary-mark {
+    display: inline-grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    color: #6b7785;
+    font: 400 18px/1 var(--cf-sans);
+    transition: transform .18s ease, color .18s ease;
+}
+
+.cf-shell .cf-disclosure[open] .cf-summary-mark {
+    color: var(--cf-accent);
+    transform: rotate(45deg);
+}
+
+.cf-shell .cf-step-parts,
+.cf-shell .cf-connection-list,
+.cf-shell .cf-check-list {
+    margin: 0;
+    padding: 14px 16px 16px;
+}
+
+.cf-shell .cf-step-parts {
+    gap: 7px;
+}
+
+.cf-shell .cf-step-part {
+    padding: 7px 9px;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    color: #526170;
+    background: #f8fafc;
+    font-size: 11px;
+}
+
+.cf-shell .cf-step-part:hover {
+    color: var(--cf-accent);
+    border-color: #b8cdf5;
+    background: #eef4ff;
+}
+
+.cf-shell .cf-connection-button {
+    padding: 8px 0;
+    color: #526170;
+    border-bottom: 1px solid #edf1f5;
+}
+
+.cf-shell .cf-connection-button:last-child {
+    border-bottom: 0;
+}
+
+.cf-shell .cf-check-list {
+    gap: 11px;
+}
+
+.cf-shell .cf-check-row {
+    color: #526170;
+}
+
+.cf-shell .cf-check-row input {
+    border-color: #c9d3df;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.cf-shell .cf-check-row input:checked {
+    box-shadow: inset 0 0 0 3px #fff;
+}
+
+
+@media (max-width: 760px) {
+    .cf-shell .cf-guide-scroll {
+        padding: 16px;
+    }
 }
