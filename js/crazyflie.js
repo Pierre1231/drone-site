@@ -618,7 +618,7 @@ class CrazyflieLab {
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.step = index;
-            button.innerHTML = `<span>0${index+1}</span>${step.tab || ['主板','电机','走线','电池座','电池','桨叶','自检'][index]}`;
+            button.innerHTML = `<span class="cf-step-number">0${index + 1}</span><span class="cf-step-label">${step.tab || ['主板', '电机', '走线', '电池座', '电池', '桨叶', '自检'][index]}</span>`;
             button.title = step.title;
             button.addEventListener('click', () => this.updateStep(index));
             return button;

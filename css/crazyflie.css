@@ -1107,3 +1107,152 @@ body.cf-page {
     .cf-shell .cf-timeline { padding-left: 8px; padding-right: 8px; }
     .cf-shell .cf-guide-scroll { padding: 20px 16px; }
 }
+
+/* Material-inspired desktop scaffold: steps on the left, tools on the right. */
+@media (min-width: 761px) {
+    .cf-shell .cf-stage-head { padding-left: 164px; }
+
+    .cf-shell .cf-canvas-toolbar {
+        top: 50%;
+        right: 18px;
+        left: auto;
+        bottom: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 72px;
+        max-width: none;
+        padding: 7px;
+        border-radius: 18px;
+        transform: translateY(-50%);
+        box-shadow: 0 16px 34px rgba(0, 0, 0, .22);
+    }
+
+    .cf-shell .cf-tool {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 52px;
+        padding: 6px 4px;
+        border-radius: 13px;
+    }
+
+    .cf-shell .cf-tool-icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .cf-shell .cf-tool-label { font-size: 10px; line-height: 1.1; }
+    .cf-shell .cf-tool:nth-of-type(5) { margin-top: 5px; padding-top: 11px; border-top: 1px solid #dfe4e8; border-radius: 0 0 13px 13px; }
+
+    .cf-shell .cf-timeline {
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        left: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 126px;
+        padding: 12px 8px 12px 12px;
+        border: 1px solid rgba(255, 255, 255, .11);
+        border-radius: 24px;
+        background: rgba(26, 34, 36, .72);
+        box-shadow: 0 16px 34px rgba(0, 0, 0, .14);
+        backdrop-filter: blur(18px);
+        transform: translateY(-50%);
+    }
+
+    .cf-shell .cf-timeline::before {
+        display: block;
+        left: 25px;
+        top: 28px;
+        bottom: 28px;
+        width: 1px;
+        height: auto;
+        background: linear-gradient(to bottom, var(--cf-accent) 0%, var(--cf-accent) calc((var(--step, 0) + .5) * 14.2857%), rgba(255, 255, 255, .18) calc((var(--step, 0) + .5) * 14.2857%), rgba(255, 255, 255, .18) 100%);
+        transform: none;
+        opacity: .9;
+    }
+
+    .cf-shell .cf-timeline button {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        align-items: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 7px 10px 7px 5px;
+        border: 0;
+        border-radius: 12px;
+        text-align: left;
+    }
+
+    .cf-shell .cf-timeline button:hover { background: rgba(255, 255, 255, .08); }
+    .cf-shell .cf-timeline button.active { border: 0; background: #dce8ff; color: #165dcc; box-shadow: 0 6px 16px rgba(0, 0, 0, .12); }
+    .cf-shell .cf-timeline button.active::after {
+        top: 50%;
+        left: 10px;
+        width: 7px;
+        height: 7px;
+        background: #165dcc;
+        box-shadow: 0 0 0 3px #dce8ff;
+        transform: translateY(-50%);
+    }
+    .cf-shell .cf-timeline button.done { border-top-color: transparent; color: rgba(255, 255, 255, .72); }
+    .cf-shell .cf-step-number { color: rgba(255, 255, 255, .5); font: 600 10px/1 var(--cf-mono); }
+    .cf-shell .cf-step-label { font: 600 12px/1.2 var(--cf-sans); }
+    .cf-shell .cf-timeline button.active .cf-step-number { color: #165dcc; }
+}
+
+@media (max-width: 760px) {
+    .cf-shell .cf-canvas-toolbar {
+        right: 10px;
+        bottom: 44px;
+        left: 10px;
+        width: auto;
+        max-width: none;
+        transform: none;
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+        border-radius: 16px;
+    }
+
+    .cf-shell .cf-tool {
+        display: flex;
+        flex-direction: row;
+        min-height: 40px;
+        padding: 7px 9px;
+        border-radius: 11px;
+        white-space: nowrap;
+    }
+
+    .cf-shell .cf-tool-icon { width: 17px; height: 17px; margin-right: 3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .cf-shell .cf-tool-label { font-size: 11px; }
+
+    .cf-shell .cf-timeline {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        width: auto;
+        padding: 0 5px;
+        border: 0;
+        border-radius: 0;
+        background: linear-gradient(rgba(18, 26, 27, 0), rgba(18, 26, 27, .92));
+        backdrop-filter: none;
+    }
+
+    .cf-shell .cf-timeline button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 9px 2px;
+        border-radius: 10px;
+        text-align: center;
+    }
+
+    .cf-shell .cf-timeline button.active { border: 0; border-top: 2px solid var(--cf-accent); border-radius: 0; background: transparent; }
+    .cf-shell .cf-timeline button.active::after { top: -4px; left: 50%; transform: translateX(-50%); }
+}
