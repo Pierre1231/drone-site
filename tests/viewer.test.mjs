@@ -42,7 +42,7 @@ const fixture = modelFixture();
 
 test('actual GLB counts, category and stage totals use logical instances', () => {
     const { catalog, meshes } = fixture;
-    assert.equal(meshes.length, 303);
+    assert.equal(meshes.length, 302);
     assert.equal(catalog.total, 231);
     assert.equal(catalog.types.size, 38);
     assert.equal(catalog.categories.size, 12);

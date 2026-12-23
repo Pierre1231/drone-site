@@ -7,6 +7,15 @@ bpy.ops.import_scene.gltf(filepath=os.path.abspath('assets/drone.glb'))
 sc=bpy.context.scene
 sc.unit_settings.length_unit='MILLIMETERS'
 objects=bpy.data.objects
+# The source CAD instances carry placement transforms from the old drone
+# assembly. Rebuilding these two parts in absolute assembly coordinates must
+# start from a clean object transform or every new socket and cable endpoint
+# inherits the stale offset.
+for key in ('WRJ-TX2_NX','WRJ-Nano_and_Xavier_Carrier'):
+    if key in objects:
+        objects[key].location=(0,0,0)
+        objects[key].rotation_euler=(0,0,0)
+        objects[key].scale=(1,1,1)
 def material(name,hexcolor,metal=0,rough=.45):
     m=bpy.data.materials.new(name)
     m.use_nodes=True
@@ -160,6 +169,7 @@ label('4GB',(0,14.0,119.0),1.15,ink,0,0)
 finish('TX2_NX')
 # The source carrier's PCB datum is around z=126.7 mm. The rebuilt module
 # must sit above its 260-pin socket instead of remaining below the carrier.
+tx2.rotation_euler[2]=pi/2
 tx2.location.z += .0098
 # Wrapped pouch pack. End crimp, side laminate, graphic sleeve and balance plug.
 shape((0,0,38),(33.95,105.98,21.98),wrap,2.6)
@@ -453,8 +463,8 @@ finish('Regulated',['飞控','分电板'])
 # Side harness to the avionics deck.
 shape((8,86,68),(7,4,3.4),ivory,.3)
 for k,m in enumerate([red,rubber]):
-    lead([(6.7+k*2.6,86,69),(6.7+k*2.6,79,80),(2.7+k*2.6,72,95),(.7+k*2.6,67,110),(-5.3+k*2.6,59,130),(-6.3+k*2.6,47,135)],.94,m)
-shape((-5,47,135),(8,7,6.5),amber,.6)
+    lead([(6.7+k*2.6,86,69),(6.7+k*2.6,79,80),(2.7+k*2.6,72,95),(.7+k*2.6,67,110),(-5.3+k*2.6,55,130),(-6.3+k*2.6,40,135)],.94,m)
+shape((-5,40,135),(8,7,6.5),amber,.6)
 finish('CarrierPower',['分电板','计算平台'])
 # Three populated positions of the six-way TELEM1 shell: TX, RX, GND.
 shape((-15,-31.7,74.8),(8,3.6,5),ivory,.24)
@@ -465,13 +475,13 @@ for j in range(6):
 for k,(pin,m) in enumerate([(2,ivory),(3,amber),(6,rubber)]):
     x=-15+(pin-3.5)*1.24
     lead([(x,-31.7,76.6),(x,-34,85),(-18+k*1.9,-45,91),
-          (-10+k*1.9,-63,99),(-7+k*1.9,-70,110),(-10+k*1.9,-62,124),(-23+k*1.9,-46,127)],.48,m)
-shape((-21,-46,127),(8,5,4),ivory,.4)
+          (-10+k*1.9,-58,99),(-7+k*1.9,-63,110),(-8+k*1.9,-55,124),(-12+k*1.9,-41,127)],.48,m)
+shape((-12,-41.7,127),(8,5,4),ivory,.4)
 finish('Telemetry',['飞控','计算平台'])
 # D435 USB lead exits the rear/right side of the camera and enters the
 # carrier's explicit USB host socket on the right edge. The previous path
 # ended on the carrier corner and looked like a floating side connection.
-lead([(44,-23,168),(52,-23,168),(54,-28,153),(52,-15,143),(47,-8,135),(44,-8,133)],1.35,rubber)
+lead([(44,-23,168),(49,-23,168),(48,-28,153),(40,-15,143),(30,-8,135),(24,-8,133)],1.35,rubber)
 shape((46,-23,168),(7,9,5),rubber,.8)
 # D435 side USB-C receptacle. The cable begins inside this keyed socket.
 shape((45.7,-23,168),(2.4,5.8,3.8),ic,.42)
@@ -479,29 +489,33 @@ shape((47.0,-23,168),(1.0,3.8,2.1),blue,.18)
 shape((47.55,-23,168),(.22,2.7,1.1),tin,.06)
 label('USB-C',(46.3,-23,170.8),1.0,ink,pi/2,pi/2)
 # USB-A host socket, blue insert and strain relief on the carrier edge.
-shape((45.2,-8,133),(2.2,6.8,4.6),ic,.5)
-shape((46.35,-8,133),(1.0,5.0,2.6),blue,.22)
-shape((47.0,-8,133),(0.25,3.5,1.25),tin,.08)
-label('USB-A',(44.9,-8,136.2),1.0,ink,pi/2,pi/2)
-shape((31,-31,133),(7,7,5),rubber,.65)
+shape((24.5,-8,133),(2.2,6.8,4.6),ic,.5)
+shape((25.65,-8,133),(1.0,5.0,2.6),blue,.22)
+shape((26.3,-8,133),(0.25,3.5,1.25),tin,.08)
+label('USB-A',(24.2,-8,136.2),1.0,ink,pi/2,pi/2)
+shape((22,-31,133),(7,7,5),rubber,.65)
 finish('DepthUSB',['双目相机','计算平台'])
 # Explicit A203 V2 carrier details. The imported carrier mesh is retained for
 # the original CAD fit, while this pass adds the visible board datum, TX2
 # SO-DIMM socket, retention latches and the real edge-I/O silhouettes.
+carrier=objects['WRJ-Nano_and_Xavier_Carrier']
+carrier.data.clear_geometry()
+carrier.data.materials.clear()
 start()
-shape((0,0,126.45),(61.6,92.2,1.05),carrier_black,.75)
-for x in (-27.5,27.5):
-    for y in (-40.2,40.2):
+shape((0,0,126.45),(52.0,87.0,1.2),carrier_black,.75)
+for x in (-22.0,22.0):
+    for y in (-38.5,38.5):
         shape((x,y,127.05),(3.2,3.2,.18),ic,.35,roundpart=True)
         shape((x,y,127.18),(1.8,1.8,.12),gold,.18,roundpart=True)
-# 260-pin SO-DIMM receptacle at the module edge, with side latches.
-shape((0,-22.8,127.25),(34.5,3.8,2.45),ic,.28)
-shape((0,-22.8,128.1),(30.8,1.25,.55),pit,.12)
-for x in [(-15.2+i*1.12) for i in range(28)]:
-    shape((x,-24.02,128.18),(.42,.18,.24),gold,.04)
-for x in (-18.2,18.2):
-    shape((x,-22.8,128.7),(2.4,3.1,3.1),tin,.3)
-    shape((x,-22.8,130.0),(1.3,2.2,.35),ic,.1)
+# 260-pin SO-DIMM receptacle at the right edge. TX2 is rotated so its
+# 69.6 mm long axis follows the carrier's 87 mm dimension.
+shape((21.7,0,127.25),(34.5,3.8,2.45),ic,.28,pi/2)
+shape((21.7,0,128.1),(30.8,1.25,.55),pit,.12,pi/2)
+for y in [(-15.2+i*1.12) for i in range(28)]:
+    shape((21.7,y,128.18),(.18,.42,.24),gold,.04)
+for y in (-18.2,18.2):
+    shape((21.7,y,128.7),(2.4,3.1,3.1),tin,.3,pi/2)
+    shape((21.7,y,130.0),(1.3,2.2,.35),ic,.1,pi/2)
 # A203 V2 top-side I/O silhouettes, kept low so they read as sockets rather
 # than unrelated boxes. Positions follow the Seeed callout drawing.
 def io_block(x,y,w,h,label_text,insert=None):
@@ -515,6 +529,11 @@ io_block(-2.0,42.0,7.0,6.2,'USB',blue)
 io_block(10.0,42.0,8.5,6.2,'HDMI',tin)
 shape((23.0,42.0,129.2),(6.4,6.2,5.2),amber,.5)
 label('DC',(23.0,38.2,132.15),1.0,ink,pi/2,pi/2)
+# Host USB-A socket used by the D435 cable. It matches the rigid socket on
+# the DepthUSB harness at the carrier's right edge.
+shape((24.5,-8,133),(2.2,6.8,4.6),ic,.5)
+shape((25.65,-8,133),(1.0,5.0,2.6),blue,.22)
+shape((26.3,-8,133),(0.25,3.5,1.25),tin,.08)
 # M.2 Key-M storage and small CSI / multifunction headers on the opposite
 # side. They make the carrier a complete computer assembly without inventing
 # a direct cable into the TX2 package.
@@ -526,10 +545,10 @@ for x in (-22.0,-14.0,14.0,22.0):
     shape((x,24.7,129.2),(3.6,.35,.65),tin,.05)
 # Carrier-side TELEM1 receptacle. It is coaxial with the white plug at
 # (-21,-46,127), so the highlighted harness has a visible mating socket.
-shape((-21,-45.7,127.25),(9.0,3.8,2.8),ic,.3)
-shape((-21,-47.65,127.3),(6.8,.72,1.9),pit,.12)
-for x in (-23.5,-22.25,-21,-19.75,-18.5):
-    shape((x,-48.0,127.4),(.42,.22,.55),gold,.04)
+shape((-12,-41.5,127.25),(9.0,3.8,2.8),ic,.3)
+shape((-12,-43.45,127.3),(6.8,.72,1.9),pit,.12)
+for x in (-14.5,-13.25,-12,-10.75,-9.5):
+    shape((x,-43.8,127.4),(.42,.22,.55),gold,.04)
 finish('Nano_and_Xavier_Carrier',append=True)
 bm.free()
 # Merge duplicate slots left by the CAD palette.
