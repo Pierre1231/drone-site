@@ -56,12 +56,4 @@ export const CF_PARTS=CF_STEPS.flatMap(step=>step.parts.map(id=>({
 export const cfPart=id=>CF_PARTS.find(part=>part.id===id);
 export const cfStep=index=>CF_STEPS[index];
 
-export const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-// Subassemblies share one reversible clock. The last fraction seats the wires.
-export function pose(phase,stage,layer,spread) {
-    const progress=stage===0?1:smooth((phase-stage+1-layer*.34)/.55);
-    return {offset:1-progress+progress*smooth((spread-.2)/.8),alpha:smooth(progress*3)};
-}
-export function loomOpacity(phase,stage,spread) {
-    return smooth((phase-stage+.1)*10)*(1-smooth(spread/.2));
-}
+export {smooth,pose} from './ljj-motion.js?v=flex2';

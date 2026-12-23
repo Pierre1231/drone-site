@@ -449,6 +449,9 @@ for key in ('WRJ-Nano_and_Xavier_Carrier','WRJ-TX2_NX'):
 bpy.context.view_layer.update()
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.context.preferences.filepaths.save_version=0
+exec(open('blender/loom_motion.py').read())
+for obj in sc.objects:
+    if 'loom' in obj: rig_loom(obj)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('assets/ljj.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath('assets/ljj.glb'),export_extras=True,
     export_animations=False,export_draco_mesh_compression_enable=True,export_draco_mesh_compression_level=6)

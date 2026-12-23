@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {CF_STEPS,cfPart,pose,loomOpacity,smooth} from './ljj-steps.js?v=x7-loom2';
-export * from './ljj-steps.js?v=x7-loom2';
+import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=flex2';
+export * from './ljj-steps.js?v=flex2';
+
+import {motion,weights} from './ljj-motion.js?v=flex2';
 
 const vec=(...a)=>new THREE.Vector3(...a);
 const home=()=>vec(.52,.58,1);
@@ -18,6 +20,8 @@ function lift(id,stage,box) {
     if(stage===0) return vec(0,y<.04?-.058:-.029,0);
     if(stage===3 && y<.06) return vec(0,-.08,0);
     if(id==='铝柱') return vec(0,.026,0);
+    if(id==='Nano_and_Xavier_Carrier'||id==='TX2_NX') return vec(0,.109,0);
+    if(id==='Intel_RealSense_Depth_Camera_D435') return vec(0,.1981,0);
     if(stage===4) return vec(0,.109+Math.max(0,y-.112)*1.55,0);
     if(stage===6) return vec(0,id==='6x3 prop' ? .111 : .138,0);
     return vec(0,[0,.022,.048,.085][stage],0);
@@ -37,6 +41,61 @@ function opacity(item,alpha) {
     }
 }
 
+// Split only the XT60 at its physical seam. glTF reverses Blender UV V.
+function cableSections(node,id) {
+    const sections=[];
+    const meshes=[];
+    node.traverse(m=>{if(m.isMesh) meshes.push(m);});
+    for(const key of id==='Pack'?['Pack','PackBoard']:[id]) {
+        const section={key:id==='Signal'?node.name:key,node:new THREE.Group(),materials:[],skins:[]};
+        node.add(section.node);
+        for(const mesh of meshes) {
+            const g=mesh.geometry;
+            const {uv,position}=g.attributes;
+            let child=mesh;
+            if(id==='Pack') {
+                const indices=[];
+                for(const i of g.index.array) if((uv.getY(i)<.5)===(key==='PackBoard')) indices.push(i);
+                if(!indices.length) continue;
+                child=mesh.clone();
+                child.geometry=g.clone().setIndex(indices);
+                child.material=mesh.material.clone();
+            }
+            section.node.add(child);
+            section.materials.push(child.material);
+            if(['Pack','Supply','Phase'].includes(key)) continue;
+            const attr=child.geometry.attributes.position;
+            const blend=new Float32Array(position.count*2);
+            for(let i=0;i<position.count;i++) blend.set(weights(uv.getX(i),key),2*i);
+            attr.setUsage(THREE.DynamicDrawUsage);
+            section.skins.push({g:child.geometry,attr,blend,rest:attr.array.slice()});
+        }
+        sections.push(section);
+    }
+    if(id==='Pack') for(const mesh of meshes) mesh.removeFromParent();
+    return sections;
+}
+function bend(section,state,visibility) {
+    const {base,tip,bow,alpha}=state;
+    section.node.position.set(base[0],base[2],-base[1]).multiplyScalar(.001);
+    opacity(section,alpha*visibility);
+    if(!section.node.visible || !section.skins.length) return;
+    if(section.last && tip.every((v,i)=>section.last.tip[i]===v && section.last.bow[i]===bow[i])) return;
+    section.last=state;
+    for(const {attr,blend,rest,g} of section.skins) {
+        const p=attr.array;
+        for(let i=0,j=0;i<p.length;i+=3,j+=2) {
+            const w=blend[j]*.001,b=blend[j+1]*.001;
+            p[i]=rest[i]+tip[0]*w+bow[0]*b;
+            p[i+1]=rest[i+1]+tip[2]*w+bow[2]*b;
+            p[i+2]=rest[i+2]-tip[1]*w-bow[1]*b;
+        }
+        attr.needsUpdate=true;
+        g.computeBoundingSphere();
+        g.computeBoundingBox();
+    }
+}
+
 export function createLab(Base) {
     return class LjjLab extends Base {
         createConnectionOverlays() {}
@@ -47,7 +106,7 @@ export function createLab(Base) {
         }
         applyPartVisibility() { this.dirty=true; }
         applyPartTransforms() {
-            if (this.exploded && this.selectedPart) this.closePart();
+            if (this.exploded && this.selectedPart && !cfPart(this.selectedPart).color) this.closePart();
             this.dirty=true;
             document.getElementById('cf-mode-label').textContent=this.exploded?'拆解模式':'装配模式';
         }
@@ -72,9 +131,9 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=x7-loom2');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex2');
                 scene.updateMatrixWorld(true);
-                for(const node of [...scene.children]) {
+                for(let node of [...scene.children]) {
                     const loom=!!node.userData.loom;
                     const id=loom?node.name.replace(/\d+$/,''):node.userData.part_name;
                     const part=cfPart(id);
@@ -88,6 +147,11 @@ export function createLab(Base) {
                         (loom?this.wireLayer:this.model).add(group);
                     }
                     const box=new THREE.Box3().setFromObject(node);
+                    if(loom && node.isMesh) {
+                        const root=new THREE.Group();
+                        root.name=node.name; root.userData=node.userData;
+                        node.userData={}; root.add(node); node=root;
+                    }
                     const materials=[];
                     node.traverse(mesh=>{
                         if (!mesh.isMesh) return;
@@ -112,7 +176,8 @@ export function createLab(Base) {
                     const {stage}=part;
                     const layer=({盖板:.66,摄像头底座:.74,摄像头支架:.85,Intel_RealSense_Depth_Camera_D435:1,
                         Nano_and_Xavier_Carrier:.38,TX2_NX:.38,机架顶板:.65,分电板:.55,'01000A-010-001-PN':1})[id]??0;
-                    this.items.push({id,stage,node,loom,box,hull,materials,layer,base:node.position.clone(),
+                    const sections=loom?cableSections(node,id):null;
+                    this.items.push({id,stage,node,loom,box,hull,materials,layer,sections,base:node.position.clone(),
                         offset:loom?vec():lift(id,stage,box)});
                 }
                 this.renderPartsList();
@@ -138,7 +203,10 @@ export function createLab(Base) {
             }
             this.selectedNode=null;
             this.detail=closeups.has(index);
+            this.deferFit=!this.spread && index===this.phase-1 && [2,4,5].includes(this.phase);
+            this.pendingFit=null;
             super.updateStep(index,options);
+            this.deferFit=false;
             this.applyPartTransforms();
             if(options.instant) this.updatePartTransforms(0);
         }
@@ -147,13 +215,18 @@ export function createLab(Base) {
             const old=this.phase, spread=this.spread, iso=this.isolate;
             const tick=this.reducedMotion?10:Math.min(.05,dt);
             const distance=Math.abs(this.phase-this.currentStep);
-            this.spread=travel(this.spread,Number(this.exploded && !distance),tick*1.85);
-            if (!this.spread) this.phase=travel(old,this.currentStep,tick*(1.48+Math.min(4,distance)*1.12));
+            this.spread=travel(this.spread,Number(this.exploded && !distance),tick*.57);
+            if (!this.spread) this.phase=travel(old,this.currentStep,tick*(.68+Math.max(0,distance-1)*.52));
+            if(this.pendingFit && this.phase<=this.currentStep+.54) {
+                const view=this.pendingFit;
+                this.pendingFit=null;
+                if(!this.manualFraming) this.fitCurrentStep(false,view);
+            }
             const part=cfPart(this.selectedPart);
-            const arrived=part && (part.color ? this.phase>=part.stage && !this.spread : this.phase>=part.stage-.35);
+            const arrived=part && (part.color ? this.phase>=part.stage : this.phase>=part.stage-.35);
             this.isolate=travel(iso,arrived?1:0,tick*4);
             const prevCut=this.cutaway;
-            this.cutaway=travel(prevCut,Number(this.currentStep===5&&!this.exploded),tick*3);
+            this.cutaway=travel(prevCut,Number(this.phase>4.06&&this.phase<=5&&this.spread<.49),tick*3);
             if(!this.dirty && prevCut===this.cutaway && old===this.phase && spread===this.spread && iso===this.isolate) return;
             this.dirty=false;
             const separation=this.spread;
@@ -174,13 +247,14 @@ export function createLab(Base) {
                     }
                 }
             }
+            const cables=motion(this.phase,separation);
             const picks=[];
             for(const item of this.items) {
                 const {node,stage,layer,id,loom}=item;
                 const {offset,alpha}=pose(this.phase,stage,layer,separation);
                 node.position.copy(item.base).addScaledVector(item.offset,offset);
                 node.userData.leaving=stage>this.currentStep;
-                let amount=loom?(this.showWires?loomOpacity(this.phase,stage,separation):0):alpha;
+                let amount=loom?Number(this.showWires):alpha;
                 const selected=this.highlighted===id && (!this.isolatedNode || this.isolatedNode===node);
                 if (!selected && (cutaway.has(id)||id.includes('M3X10-N')||id.startsWith('hex nuts')))
                     amount*=1-.89*smooth(this.cutaway);
@@ -188,7 +262,10 @@ export function createLab(Base) {
                 // Copper windings and internal cores account for 2.6M triangles.
                 // Their external housings remain visible at overview distances.
                 if (interior.has(id) && (!this.near || this.highlighted) && !selected) amount=0;
-                opacity(item,amount);
+                if(loom) {
+                    for(const section of item.sections) bend(section,cables[section.key],amount);
+                    node.visible=item.sections.some(s=>s.node.visible);
+                } else opacity(item,amount);
                 if(node.visible && !node.userData.leaving && amount>.15) picks.push(node);
             }
             this.pickTargets=picks;
@@ -206,7 +283,7 @@ export function createLab(Base) {
             const part=cfPart(id);
             if(!part) return;
             if(this.playTimer) document.getElementById('cf-play').click();
-            if(part.stage>this.currentStep || (this.exploded && part.color)) this.updateStep(Math.max(this.currentStep,part.stage));
+            if(part.stage>this.currentStep) this.updateStep(Math.max(this.currentStep,part.stage));
             if(part.color&&!this.showWires) document.getElementById('cf-wires').click();
             // A click on one repeated component should frame that instance.
             // The directory uses a representative instance for close inspection.
@@ -227,7 +304,7 @@ export function createLab(Base) {
         focusSelection() {
             const stage=cfPart(this.selectedPart)?.stage;
             const view=({px4飞控:vec(.73,1,.42),Signal:vec(.18,1,-.65),
-                Regulated:vec(.42,.85,-1),Telemetry:vec(-.7,.33,1)})[this.selectedPart];
+                Pack:vec(-1,.58,-.27),Regulated:vec(.42,.85,-1),Telemetry:vec(-.7,.33,1)})[this.selectedPart];
             this.fitCurrentStep(false,view || (stage===undefined?null:vec(...CF_STEPS[stage].view)));
         }
         resetView() {
@@ -236,7 +313,15 @@ export function createLab(Base) {
         }
         fitCurrentStep(instant=false,view=null) {
             if(!this.ready) return;
+            if(this.deferFit && !instant) {
+                this.pendingFit=view;
+                this.cameraTransition=null;
+                this.manualFraming=false;
+                return;
+            }
+            this.pendingFit=null;
             const detail=this.detail&&!this.selectedPart&&!this.exploded;
+            const preview=cfPart(this.selectedPart)?.color && this.exploded ? motion(this.currentStep,1) : null;
             const boxes=[];
             const bounds=new THREE.Box3();
             for(const item of this.items) {
@@ -249,7 +334,13 @@ export function createLab(Base) {
                     if(this.currentStep===5 && !['电池','分电板','电池仓'].includes(item.id)) continue;
                 }
                 const box=item.box.clone();
-                if(this.exploded) box.translate(item.offset);
+                if(preview) {
+                    for(const section of item.sections) {
+                        const {base,tip}=preview[section.key];
+                        for(const d of [base,base.map((v,i)=>v+tip[i])])
+                            box.union(item.box.clone().translate(vec(d[0],d[2],-d[1]).multiplyScalar(.001)));
+                    }
+                } else if(this.exploded) box.translate(item.offset);
                 if(item.hull.length && !this.selectedPart) {
                     item.hull.forEach(p=>{
                         const v=p.clone();

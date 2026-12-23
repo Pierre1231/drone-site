@@ -615,23 +615,42 @@ test('seven-step LJJ lab covers every original part and named harness', async()=
     }
 });
 
-test('LJJ stroke reverses and wires withdraw before parts move',async()=>{
-    const {pose,loomOpacity,CF_CONNECTIONS}=await import('../js/ljj-steps.js');
-    for(const {stage} of CF_CONNECTIONS) {
-        const frames=Array.from({length:101},(_,i)=>stage-1+i/100);
-        const sample=t=>pose(t,stage,1,0);
-        const forward=frames.map(sample);
-        assert.deepEqual(forward,frames.slice().reverse().map(sample).reverse());
-        assert.equal(forward.at(-1).offset,0);
-        assert.equal(forward[0].alpha,0);
+test('LJJ harness stations and rigid plug ends survive GLB export',async()=>{
+    const {weights}=await import('../js/ljj-motion.js');
+    for(const node of gltf.nodes.filter(n=>n.extras?.loom)) {
+        for(const primitive of gltf.meshes[node.mesh].primitives) {
+            assert.ok(Number.isInteger(primitive.attributes.TEXCOORD_0),node.name);
+            assert.equal(primitive.attributes.TEXCOORD_1,undefined,node.name);
+        }
+        for(const key of [node.name,'PackBoard']) {
+            assert.deepEqual(weights(0,key),[0,0]);
+            assert.deepEqual(weights(1,key),[1,0]);
+            assert.ok(weights(.8,key)[1]>0);
+        }
+    }
+});
+
+test('LJJ plugs clear their sockets before departure and reverse on the same path',async()=>{
+    const {pose,motion}=await import('../js/ljj-motion.js');
+    for(const [stage,key] of [[2,'Signal0'],[2,'Regulated'],[4,'Telemetry'],[4,'DepthUSB'],[4,'CarrierPower'],[5,'PackBoard']]) {
+        const frames=Array.from({length:101},(_,i)=>stage-i/100);
+        const sample=t=>motion(t,0)[key];
+        assert.deepEqual(frames.map(sample),frames.slice().reverse().map(sample).reverse());
         for(const t of frames) {
-            if(loomOpacity(t,stage,0)>0) assert.equal(sample(t).offset,0);
+            const state=sample(t);
+            if(stage-t<=.46) {
+                assert.equal(pose(t,stage,1,0).offset,0);
+                assert.equal(state.alpha,1);
+            } else assert.deepEqual(state.tip,sample(stage-1).tip);
         }
-        for(let i=0;i<=100;i++) {
-            const spread=i/100;
-            if(loomOpacity(stage,stage,spread)>0) assert.equal(pose(stage,stage,1,spread).offset,0);
-        }
-        assert.equal(loomOpacity(stage,stage,1),0);
-        assert.equal(loomOpacity(stage,stage,0),1);
+        assert.ok(Math.hypot(...sample(stage-.17).tip)>1);
+    }
+    for(let i=0;i<=100;i++) {
+        const s=i/100,m=motion(6,s);
+        for(const section of Object.values(m)) assert.equal(section.alpha,1);
+        assert.equal(m.Signal0.base[2],22*pose(6,1,0,s).offset);
+        assert.equal(m.Pack.base[1],108*pose(6,5,0,s).offset);
+        assert.equal(m.Telemetry.base[2],109*pose(6,4,.38,s).offset);
+        if(s<=.49) assert.equal(m.Pack.base[1],0);
     }
 });
