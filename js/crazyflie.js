@@ -1398,15 +1398,10 @@ class CrazyflieLab {
     }
 
     focusSelection() {
-        const view = {
-            mcu: [.48, -1, 0], radio: [.48, 1, 0], 'usb-port': [-1, .45, .32],
-            pins: [.36, .45, 1], 'short-pins': [1, .45, .36],
-            motors: [.55, .34, 1], mounts: [.55, .44, 1], props: [.14, 1, .43],
-            battery: [-.48, 1, 0], 'battery-holder': [-.48, 1, 0],
-            'motor-wires': [.15, -1, .35], 'battery-wires': [-.55, -.7, 1]
-        }[this.selectedPart];
-        const direction = view ?? [.42, 1, .6];
-        this.fitCurrentStep(false, this.closeup ? new THREE.Vector3(...direction) : null);
+        // A closeup keeps the current viewing direction: the user clicked a
+        // part they could already see, so pan and zoom without swinging the
+        // camera around the frame to a preset angle.
+        this.fitCurrentStep(false);
     }
 
     resetView() {
@@ -1548,4 +1543,4 @@ class CrazyflieLab {
 }
 
 const Lab = ljj ? profile.createLab(CrazyflieLab) : CrazyflieLab;
-new Lab();
+window.cfApp = new Lab();
