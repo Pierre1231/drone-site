@@ -1033,12 +1033,39 @@ body.cf-page {
     bottom: 0;
     padding-left: clamp(24px, 4vw, 64px);
     padding-right: clamp(24px, 4vw, 64px);
-    background: linear-gradient(rgba(18, 26, 27, 0), rgba(18, 26, 27, .94));
+    padding-bottom: 14px;
+    background: linear-gradient(rgba(18, 26, 27, 0), rgba(18, 26, 27, .9));
 }
-.cf-shell .cf-timeline button { color: var(--cf-muted); border-top-color: var(--cf-line); }
-.cf-shell .cf-timeline button:hover { color: var(--cf-text); border-top-color: var(--cf-line-strong); }
-.cf-shell .cf-timeline button.active { color: var(--cf-accent); border-top-color: var(--cf-accent); background: linear-gradient(#eaf1ff, transparent); }
-.cf-timeline::before { background: var(--cf-accent); }
+.cf-shell .cf-timeline button {
+    position: relative;
+    min-height: 48px;
+    padding: 12px 8px 8px;
+    border-top: 1px solid rgba(255, 255, 255, .28);
+    color: rgba(255, 255, 255, .56);
+    background: transparent;
+    font-size: 12px;
+    transition: color .16s ease, border-color .16s ease;
+}
+.cf-shell .cf-timeline button:hover { color: #fff; border-top-color: rgba(255, 255, 255, .72); }
+.cf-shell .cf-timeline button.active {
+    color: #fff;
+    border-top: 2px solid var(--cf-accent);
+    background: transparent;
+}
+.cf-shell .cf-timeline button.active::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cf-accent);
+    box-shadow: 0 0 12px rgba(23, 105, 232, .9);
+    transform: translateX(-50%);
+}
+.cf-shell .cf-timeline button.done { color: rgba(255, 255, 255, .72); border-top-color: rgba(255, 255, 255, .48); }
+.cf-timeline::before { display: none; }
 
 .cf-shell .cf-guide-scroll { padding: 28px 24px; }
 .cf-guide-card { border-bottom-color: var(--cf-line); }
