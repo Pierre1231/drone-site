@@ -430,9 +430,17 @@ for k,(pin,m) in enumerate([(2,ivory),(3,amber),(6,rubber)]):
           (-10+k*1.9,-63,99),(-7+k*1.9,-70,110),(-10+k*1.9,-62,124),(-23+k*1.9,-46,127)],.48,m)
 shape((-21,-46,127),(8,5,4),ivory,.4)
 finish('Telemetry',['飞控','计算平台'])
-lead([(44,-23,168),(52,-23,168),(54,-28,153),(46,-31,139),(32,-31,134),(25,-31,133)],1.65,rubber)
+# D435 USB lead exits the rear/right side of the camera and enters the
+# carrier's explicit USB host socket on the right edge. The previous path
+# ended on the carrier corner and looked like a floating side connection.
+lead([(44,-23,168),(52,-23,168),(54,-28,153),(52,-15,143),(47,-8,135),(44,-8,133)],1.35,rubber)
 shape((46,-23,168),(7,9,5),rubber,.8)
-shape((30,-31,133),(10,10,6),rubber,.65)
+# USB-A host socket, blue insert and strain relief on the carrier edge.
+shape((45.2,-8,133),(2.2,6.8,4.6),ic,.5)
+shape((46.35,-8,133),(1.0,5.0,2.6),blue,.22)
+shape((47.0,-8,133),(0.25,3.5,1.25),tin,.08)
+label('USB3',(44.9,-8,136.2),1.1,ink,pi/2,pi/2)
+shape((31,-31,133),(7,7,5),rubber,.65)
 finish('DepthUSB',['双目相机','计算平台'])
 bm.free()
 # Merge duplicate slots left by the CAD palette.
