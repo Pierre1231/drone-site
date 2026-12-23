@@ -117,12 +117,44 @@ def finish(name,ends=None,append=False):
     bm.free()
     o.data=me
     start()
+# Rebuild the TX2 NX module from the official 69.6 × 45.6 mm SOM
+# envelope. The source mesh was a smooth white placeholder. The real module
+# is a dark PCB with a central NVIDIA package, LPDDR4 packages, power parts,
+# and a gold SODIMM edge connector.
+tx2=objects['WRJ-TX2_NX']
+tx2.data.clear_geometry()
 start()
-# Module contact comb and underside identification.
-for i in range(120):
-    if i not in (35,36,37): shape((-22.35,-30+i*.5,118.36),(2.18,.31,.15),gold)
-label('TX2 NX',(-4,4,116.94),3,ink,pi/2,pi)
-finish('TX2_NX',append=True)
+txpcb=material('TX2 NX PCB','18312c',.08,.34)
+txchip=material('TX2 NX Processor','101417',.18,.26)
+txmem=material('TX2 NX Memory','252a2d',.12,.34)
+# NVIDIA TX2 NX is a 69.6 x 45.0 mm 260-pin SO-DIMM module.  Keep the
+# carrier-facing PCB at the full envelope so the edge connector and mounting
+# bores sit on the board instead of reading as detached parts.
+shape((0,0,118.15),(69.6,45.0,1.35),txpcb,.75)
+# Four mounting bores and plated rings.
+for x in (-29.0,29.0):
+    for y in (-18.8,18.8):
+        shape((x,y,118.9),(2.2,2.2,.2),ic,.25,roundpart=True)
+        shape((x,y,119.05),(1.35,1.35,.16),gold,.12,roundpart=True)
+# Processor and two LPDDR4 packages.
+shape((0,2.0,119.35),(10.3,9.2,1.45),txchip,.45)
+label('NVIDIA',(0,2.0,120.12),1.45,ink,0,0)
+for x in (-15.2,15.2):
+    shape((x,4.0,119.25),(6.8,8.0,1.05),txmem,.38)
+    for yy in (-2.4,0,2.4): shape((x,4.0+yy,119.84),(5.2,.36,.08),tin,.06)
+# PMICs, inductors and decoupling groups.
+for x,y,w,h in [(-20,-8,3.6,2.8),(-12,-9,3.0,2.4),(13,-9,3.0,2.4),(21,-6,3.6,2.8),(-19,12,3.0,2.4),(20,13,3.0,2.4)]:
+    shape((x,y,119.1),(w,h,.75),ic,.16)
+    shape((x,y,119.56),(w*.62,h*.62,.18),tin,.06)
+for x in range(-26,27,5):
+    for y in (-14,-10,14): shape((x,y,119.05),(1.25,.75,.16),gold,.05)
+# 260-pin edge connector on the underside.
+shape((0,-21.7,117.62),(30.0,1.5,.72),ic,.16)
+for x in [(-29.0+i*1.12) for i in range(52)]:
+    shape((x,-22.5,117.58),(.48,.34,.28),gold,.04)
+label('TX2 NX',(0,17.2,119.0),2.1,ink,0,0)
+label('4GB',(0,14.0,119.0),1.15,ink,0,0)
+finish('TX2_NX')
 # Wrapped pouch pack. End crimp, side laminate, graphic sleeve and balance plug.
 shape((0,0,38),(33.95,105.98,21.98),wrap,2.6)
 for y in (-46,46): shape((0,y,38),(34,8,22),rubber,1.85)
@@ -435,11 +467,16 @@ finish('Telemetry',['飞控','计算平台'])
 # ended on the carrier corner and looked like a floating side connection.
 lead([(44,-23,168),(52,-23,168),(54,-28,153),(52,-15,143),(47,-8,135),(44,-8,133)],1.35,rubber)
 shape((46,-23,168),(7,9,5),rubber,.8)
+# D435 side USB-C receptacle. The cable begins inside this keyed socket.
+shape((45.7,-23,168),(2.4,5.8,3.8),ic,.42)
+shape((47.0,-23,168),(1.0,3.8,2.1),blue,.18)
+shape((47.55,-23,168),(.22,2.7,1.1),tin,.06)
+label('USB-C',(46.3,-23,170.8),1.0,ink,pi/2,pi/2)
 # USB-A host socket, blue insert and strain relief on the carrier edge.
 shape((45.2,-8,133),(2.2,6.8,4.6),ic,.5)
 shape((46.35,-8,133),(1.0,5.0,2.6),blue,.22)
 shape((47.0,-8,133),(0.25,3.5,1.25),tin,.08)
-label('USB3',(44.9,-8,136.2),1.1,ink,pi/2,pi/2)
+label('USB-A',(44.9,-8,136.2),1.0,ink,pi/2,pi/2)
 shape((31,-31,133),(7,7,5),rubber,.65)
 finish('DepthUSB',['双目相机','计算平台'])
 bm.free()

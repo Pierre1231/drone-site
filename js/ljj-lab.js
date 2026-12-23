@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=flex2';
-export * from './ljj-steps.js?v=flex2';
+import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=flex5';
+export * from './ljj-steps.js?v=flex5';
 
-import {motion,weights} from './ljj-motion.js?v=flex2';
+import {motion,weights} from './ljj-motion.js?v=flex5';
 
 const vec=(...a)=>new THREE.Vector3(...a);
 const home=()=>vec(.52,.58,1);
@@ -131,7 +131,7 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex2');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex5');
                 scene.updateMatrixWorld(true);
                 for(let node of [...scene.children]) {
                     const loom=!!node.userData.loom;
