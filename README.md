@@ -16,7 +16,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## LJJ 电子组件与线束
 
-[整机](http://127.0.0.1:8765/index.html#assembled) · [从机架开始](http://127.0.0.1:8765/index.html)
+[整机](http://127.0.0.1:8765/ljj.html#assembled) · [从机架开始](http://127.0.0.1:8765/ljj.html)
 
 网页加载 `assets/ljj.glb`。原始 `assets/drone.glb` 保留为重建输入。在项目根目录运行以下命令可生成可编辑的 Blender 场景、网页模型与分层检查图。
 
