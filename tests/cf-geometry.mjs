@@ -11,9 +11,9 @@ function read(i) {
     const Type=({5126:Float32Array,5123:Uint16Array,5125:Uint32Array})[a.componentType];
     return new Type(bytes.buffer,bytes.byteOffset+end+8+v.byteOffset+(a.byteOffset||0),a.count*(a.type==='VEC3'?3:1)).slice();
 }
-export function mesh(name) {
+export function mesh(name, primitive = 0) {
     const n=gltf.nodes.find(n=>n.name===name);
-    const p=gltf.meshes[n.mesh].primitives[0];
+    const p=gltf.meshes[n.mesh].primitives[primitive];
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(read(p.attributes.POSITION),3));
     g.setIndex(new THREE.BufferAttribute(read(p.indices),1));

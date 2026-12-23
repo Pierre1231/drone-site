@@ -1,11 +1,11 @@
 import { orbitPath, moveCarrier, carrierBlocked } from './crazyflie-motion.js?v=29';
-import { PlugPractice } from './crazyflie-plugs.js?v=28';
+import { PlugPractice } from './crazyflie-plugs.js?v=29';
 import { attachHarness } from './crazyflie-harness.js?v=28';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { advancePointer, findPickableId, highlightColor, pointerIsClick } from './crazyflie-interaction.js?v=20261222-27';
+import { advancePointer, findPickableId, highlightColor, pointerIsClick, prepareCloseups } from './crazyflie-interaction.js?v=20261223-closeup';
 const ljj = document.body.dataset.aircraft === 'ljj';
 const profile = ljj ? await import('./ljj-lab.js?v=pi5-2') : await import('./crazyflie-data.js?v=20261222-21');
 const { CF_CONNECTIONS, CF_PARTS, CF_SOURCES, CF_SPECS, CF_STEPS, cfPart, cfStep } = profile;
@@ -106,7 +106,7 @@ function applyHighlight(root, partId, hoveredId, selectedId) {
         for (const material of materials) {
             const original = materialHighlights.get(material);
             if (!original) continue;
-            const color = ljj && selectedId ? null : highlightColor(nodePartId, hoveredId, selectedId);
+            const color = selectedId ? null : highlightColor(nodePartId, hoveredId, selectedId);
             const target = color===null ? original.color : new THREE.Color(color);
             const intensity = color===null ? original.intensity : nodePartId===selectedId ? .34 : .6;
             if (!material.emissive.equals(target) || intensity!==material.emissiveIntensity)
@@ -329,6 +329,7 @@ class CrazyflieLab {
             this.loading.classList.add('ready');
             this.poseWires = attachHarness(THREE, this.groups, this.wires);
             this.buildArmSlides();
+            prepareCloseups(this.groups, this.wires);
             this.updateStep(location.hash === "#assembled" ? CF_STEPS.length - 1 : 0, { instant: true });
             return;
         } catch (detailedError) {
@@ -344,6 +345,7 @@ class CrazyflieLab {
             this.addTeachingOverlays();
             this.loading.classList.add('ready');
             this.poseWires = attachHarness(THREE, this.groups, this.wires);
+            prepareCloseups(this.groups, this.wires);
             this.updateStep(location.hash === "#assembled" ? CF_STEPS.length - 1 : 0, { instant: true });
         } catch (error) {
             console.error('Crazyflie 模型加载失败', error);
@@ -479,6 +481,7 @@ class CrazyflieLab {
                 const frame=new THREE.Group();
                 parent.add(frame);
                 frame.add(...parts);
+                frame.traverse(node => { node.userData.instance = i; });
                 frame.userData.basePosition=new THREE.Vector3();
                 frame.userData.explodedOffset=joint.outward.clone().multiplyScalar(.023);
                 this.slides.push(frame);
@@ -663,6 +666,7 @@ class CrazyflieLab {
         });
         document.getElementById('cf-explode').addEventListener('click', event => {
             this.practice.cancel();
+            if (this.closeup) this.closePart();
             this.exploded = !this.exploded;
             event.currentTarget.classList.toggle('active', this.exploded);
             event.currentTarget.setAttribute('aria-pressed', String(this.exploded));
@@ -813,6 +817,7 @@ class CrazyflieLab {
     }
 
     setHoveredPart(id, point = null) {
+        if (this.closeup) id = null;
         const changed = this.hoveredPart !== id;
         this.hoveredPart = id;
         const label = document.getElementById('cf-hover-label');
@@ -848,6 +853,7 @@ class CrazyflieLab {
     }
 
     updateStep(index, options = {}) {
+        if (this.closeup) this.closePart();
         const next = clamp(index, 0, CF_STEPS.length - 1);
         this.currentStep = next;
         if (this.exploded) {
@@ -1044,6 +1050,7 @@ class CrazyflieLab {
                 ? (requestedOptional || this.selectedPart === id)
                 : (group.userData.stage <= this.currentStep || this.selectedPart === id);
             if (id==='motors' && this.selectedPart==='motor-wires') group.visible=true;
+            if (id==='battery' && this.selectedPart==='battery-wires') group.visible=true;
             const wanted=group.visible;
             const fading=this.fades.has(group);
             if (group.userData.stage>0 && !['motor-wires','battery-wires'].includes(id)) {
@@ -1129,6 +1136,7 @@ class CrazyflieLab {
     }
 
     updateWireVisibility() {
+        if (!this.showWires && this.selectedPart?.endsWith('-wires')) return this.closePart();
         for (const {group, cell, connection} of this.wires.values()) {
             const owner = connection.id === 'battery' ? 'body' :
                 connection.part === 'motor-wires' ? 'motors' : connection.part;
@@ -1179,15 +1187,69 @@ class CrazyflieLab {
         this.applyHighlights();
     }
 
+    rememberPick(hit) {
+        this.pickedInstance = hit.object.userData.instance;
+    }
+
+    beginCloseup(id) {
+        const instance = this.pickedInstance ?? (id === 'motor-wires' && this.selectedConnection
+            ? Number(this.selectedConnection.slice(1)) : 1);
+        this.pickedInstance = null;
+        const meshes = [];
+        this.model.traverse(node => {
+            if (!node.isMesh || node.userData.partId !== id) return;
+            if (node.userData.instance && node.userData.instance !== instance) return;
+            meshes.push(node);
+        });
+        if (!meshes.length) return;
+        // A wire may be parented to a motor and a chip to the board. Use
+        // the same isolated layer for rendering and picking without moving either.
+        this.closeup = {
+            meshes,
+            position: (this.cameraTransition?.position ?? this.camera.position).clone(),
+            target: (this.cameraTransition?.target ?? this.controls.target).clone(),
+            minDistance: this.controls.minDistance,
+            near: this.camera.near
+        };
+        for (const mesh of meshes) mesh.layers.enable(1);
+        for (const light of this.scene.children) if (light.isLight) light.layers.enable(1);
+        this.camera.layers.set(1);
+        this.raycaster.layers.set(1);
+        this.controls.minDistance = .003;
+        this.camera.near = .0002;
+        this.camera.updateProjectionMatrix();
+        document.getElementById('cf-callouts').hidden = true;
+    }
+
+    endCloseup() {
+        for (const mesh of this.closeup.meshes) mesh.layers.disable(1);
+        this.camera.layers.set(0);
+        this.raycaster.layers.set(0);
+        this.controls.minDistance = this.closeup.minDistance;
+        this.camera.near = this.closeup.near;
+        this.camera.updateProjectionMatrix();
+        document.getElementById('cf-callouts').hidden = false;
+        this.closeup = null;
+    }
+
     openPart(id) {
         const part = cfPart(id);
         if (!part) return;
+        if (this.closeup && this.selectedPart === id) {
+            this.pickedInstance = null;
+            this.focusSelection();
+            return;
+        }
+        if (this.playTimer) document.getElementById('cf-play').click();
+        if (this.closeup) this.closePart();
+        this.clearHoveredPart();
         if (id.endsWith('-wires') && !this.showWires) document.getElementById('cf-wires').click();
         this.setPartsExpanded(false);
         this.setGuide(false);
         document.getElementById('cf-inspector-details').open = false;
         this.selectPart(id);
-        this.applyPartVisibility(!this.reducedMotion);
+        if (!ljj) this.beginCloseup(id);
+        this.applyPartVisibility(!this.closeup && !this.reducedMotion);
         this.updateWireVisibility();
         const inspector = document.getElementById('cf-part-inspector');
         inspector.classList.add('has-selection');
@@ -1202,17 +1264,25 @@ class CrazyflieLab {
         document.getElementById('cf-dialog-quantity').textContent = `数量 · ${part.quantity}`;
         document.getElementById('cf-dialog-install').textContent = part.install;
         document.getElementById('cf-dialog-fact').textContent = part.fact;
+        if (this.closeup) this.focusSelection();
     }
 
     closePart() {
+        const previous = this.closeup;
+        if (previous) this.endCloseup();
         if (this.selectedConnection) {
             this.selectedConnection = null;
             this.renderConnections(cfStep(this.currentStep));
         }
         this.selectPart(null);
         this.resetInspector();
-        this.applyPartVisibility(!this.reducedMotion);
+        this.applyPartVisibility(!previous && !this.reducedMotion);
         this.updateWireVisibility();
+        if (previous) {
+            this.transitionCamera(previous.position, previous.target);
+            // Closing the inspector also resizes the canvas. Keep the user's zoom.
+            this.manualFraming = true;
+        }
     }
 
     resetInspector() {
@@ -1227,7 +1297,7 @@ class CrazyflieLab {
         this.scene.updateMatrixWorld(true);
         const bounds = new THREE.Box3();
         root.traverse(node => {
-            if (!node.isMesh || !node.geometry) return;
+            if (!node.isMesh || !node.geometry || !node.layers.test(this.camera.layers)) return;
             let ancestor = node;
             while (ancestor && ancestor !== root.parent) {
                 if (!ancestor.visible) return;
@@ -1301,18 +1371,18 @@ class CrazyflieLab {
         const bounds = this.visibleBounds();
         const focus = bounds.getCenter(new THREE.Vector3());
         const direction = directionOverride?.clone() || this.camera.position.clone().sub(this.controls.target);
-        if (direction.lengthSq() < .0001) direction.set(.9, .75, 1);
+        if (direction.lengthSq() < 1e-10) direction.set(.9, .75, 1);
         direction.normalize();
         // Fit the actual silhouette only when reframing. A world-space box
         // includes empty space around the four diagonal arms and parked blades.
         const right = new THREE.Vector3().crossVectors(this.camera.up, direction).normalize();
         const up = new THREE.Vector3().crossVectors(direction, right);
-        const tanY = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * .90;
+        const tanY = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * (this.closeup ? .74 : .90);
         const tanX = tanY * this.camera.aspect;
         const point = new THREE.Vector3();
-        let distance = .075;
+        let distance = this.closeup ? .004 : .075;
         this.model.traverseVisible(node => {
-            if (!node.isMesh) return;
+            if (!node.isMesh || !node.layers.test(this.camera.layers)) return;
             const positions = node.geometry.attributes.position;
             for (let i = 0; i < positions.count; i++) {
                 point.fromBufferAttribute(positions, i).applyMatrix4(node.matrixWorld).sub(focus);
@@ -1328,23 +1398,15 @@ class CrazyflieLab {
     }
 
     focusSelection() {
-        const group = this.selectedPart ? this.groups.get(this.selectedPart) : null;
-        if (!group) {
-            this.fitCurrentStep();
-            return;
-        }
-        const leads = [...this.wires.values()].filter(w => w.connection.part === this.selectedPart);
-        const bounds = leads.length ? new THREE.Box3() : this.visibleBounds(group);
-        for (const {group: lead, cell} of leads) {
-            if (lead.visible) bounds.union(this.visibleBounds(lead));
-            if (cell?.visible) bounds.union(this.visibleBounds(cell));
-        }
-        if (bounds.isEmpty()) return this.fitCurrentStep();
-        const focus = bounds.getCenter(new THREE.Vector3());
-        const direction = this.camera.position.clone().sub(this.controls.target).normalize();
-        const distance = clamp(this.fitDistance(bounds, direction, .58, .045), .055, .3);
-        this.transitionCamera(focus.clone().add(direction.multiplyScalar(distance)), focus);
-        this.manualFraming = true;
+        const view = {
+            mcu: [.48, -1, 0], radio: [.48, 1, 0], 'usb-port': [-1, .45, .32],
+            pins: [.36, .45, 1], 'short-pins': [1, .45, .36],
+            motors: [.55, .34, 1], mounts: [.55, .44, 1], props: [.14, 1, .43],
+            battery: [-.48, 1, 0], 'battery-holder': [-.48, 1, 0],
+            'motor-wires': [.15, -1, .35], 'battery-wires': [-.55, -.7, 1]
+        }[this.selectedPart];
+        const direction = view ?? [.42, 1, .6];
+        this.fitCurrentStep(false, this.closeup ? new THREE.Vector3(...direction) : null);
     }
 
     resetView() {
@@ -1371,6 +1433,7 @@ class CrazyflieLab {
     }
 
     startPlay() {
+        if (this.closeup) this.closePart();
         this.practice.leave();
         this.updateConnectionOverlays();
         this.stopPlay();

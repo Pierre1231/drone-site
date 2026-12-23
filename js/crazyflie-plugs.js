@@ -53,6 +53,7 @@ export class PlugPractice {
     }
     enter(reframe) {
         const lab=this.lab;
+        if (lab.closeup) lab.closePart();
         if(lab.playTimer) document.getElementById('cf-play').click();
         if(lab.exploded) document.getElementById('cf-explode').click();
         if(!lab.showWires) document.getElementById('cf-wires').click();
@@ -94,7 +95,7 @@ export class PlugPractice {
     update() {
         if(!this.active) return;
         const lab=this.lab;
-        if(lab.exploded || !lab.showWires) {
+        if(lab.closeup || lab.exploded || !lab.showWires) {
             this.layer.hidden=this.status.hidden=true;
             return;
         }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { CF_ROUTES } from '../js/crazyflie-routes.js';
 import { CF_CONNECTIONS, CF_PARTS, CF_STEPS } from '../js/crazyflie-data.js';
-import { advancePointer, findPickableId, highlightColor, pointerIsClick } from '../js/crazyflie-interaction.js';
+import { advancePointer, findPickableId, highlightColor, pointerIsClick, prepareCloseups } from '../js/crazyflie-interaction.js';
 
 
 function readGLB() {
@@ -112,6 +112,34 @@ test('Hover and selection highlights have distinct, stable priority', () => {
     assert.equal(highlightColor('motors', null, 'motors'), 0xffc36c);
     assert.equal(highlightColor('motors', 'motors', 'motors'), 0xffc36c);
     assert.equal(highlightColor('body', 'motors', 'battery'), null);
+});
+
+test('Crazyflie closeups keep a full header row, paired blades and hubs, and the selected motor lead', async () => {
+    const {fixture, mesh} = await import('./cf-geometry.mjs');
+    const {Group, Box3} = await import('../vendor/three/build/three.module.js');
+    const {groups, wires} = fixture();
+    for (const id of ['mounts', 'pins', 'props', 'tape']) groups.set(id, new Group());
+    const pins = groups.get('pins');
+    pins.add(mesh('official_long_pin_headers'), mesh('official_long_pin_headers', 1));
+    groups.get('props').add(mesh('M1_CCW'), mesh('M1_hub'), mesh('M2_CW'), mesh('M2_hub'));
+    groups.get('body').add(mesh('IC_tinned_leads'), mesh('BMP388_port'));
+    prepareCloseups(groups, wires);
+    for (const instance of [1, 2]) {
+        const row = pins.children.filter(node => node.userData.instance === instance);
+        assert.equal(row.length, 2);
+        for (const section of row) {
+            const box = new Box3().setFromObject(section);
+            assert.ok(box.min.x < -.009 && box.max.x > .009);
+            assert.ok(instance === 1 ? box.min.z > .009 : box.max.z < -.009);
+        }
+        const prop = groups.get('props').children.filter(node => node.userData.instance === instance);
+        assert.deepEqual(prop.map(node => node.name), instance === 1 ? ['M1_CCW','M1_hub'] : ['M2_CW','M2_hub']);
+        assert.ok(wires.get('m'+instance).group.children.every(node => node.userData.instance === instance));
+    }
+    const body = groups.get('body');
+    assert.equal(body.getObjectByName('BMP388_port').userData.partId, 'pressure');
+    const legs = body.children.filter(node => node.name === 'IC_tinned_leads');
+    assert.deepEqual(legs.map(node => node.userData.partId).sort(), ['body','drivers','mcu','radio']);
 });
 
 test('Each fitted prop shares its motor axis and each teaching route ends at its board socket', () => {
