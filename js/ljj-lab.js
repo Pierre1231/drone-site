@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=flex5';
-export * from './ljj-steps.js?v=flex5';
+import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=flex6';
+export * from './ljj-steps.js?v=flex6';
 
-import {motion,weights} from './ljj-motion.js?v=flex5';
+import {motion,weights} from './ljj-motion.js?v=flex6';
 
 const vec=(...a)=>new THREE.Vector3(...a);
 const home=()=>vec(.52,.58,1);
@@ -12,6 +12,15 @@ const interior=new Set(['01000A-040-003-CR','01000A-040-004-WC']);
 const cutaway=new Set(['电池仓','电池挡板','起落架','起落架杆','铝柱 30']);
 const closeups=new Set([1,2,4,5]);
 const travel=(a,b,d)=>a+THREE.MathUtils.clamp(b-a,-d,d);
+// TX2 NX is seated in the A203 carrier. External cables terminate on
+// carrier sockets, so a focused harness keeps both carrier and module visible.
+const connectionContext={
+    Phase:['电机','电调'], Supply:['分电板','电调'], Signal:['px4飞控','电调'],
+    Regulated:['px4飞控','分电板'], CarrierPower:['分电板','Nano_and_Xavier_Carrier','TX2_NX'],
+    Telemetry:['px4飞控','Nano_and_Xavier_Carrier','TX2_NX'],
+    DepthUSB:['Intel_RealSense_Depth_Camera_D435','Nano_and_Xavier_Carrier'],
+    Pack:['电池','分电板']
+};
 function lift(id,stage,box) {
     const y=box.getCenter(vec()).y;
     if(id==='电池') return vec(0,0,-.108);
@@ -131,7 +140,7 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex5');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex8');
                 scene.updateMatrixWorld(true);
                 for(let node of [...scene.children]) {
                     const loom=!!node.userData.loom;
@@ -238,17 +247,20 @@ export function createLab(Base) {
                     this.contextId=this.highlighted;
                     this.contextNode=this.selectedNode;
                     this.endpoints.clear();
+                    const contextIds=new Set(connectionContext[this.highlighted]||[]);
                     for(const wire of this.items) {
                         if(!wire.loom || wire.id!==this.highlighted || (this.selectedNode && wire.node!==this.selectedNode)) continue;
                         for(const end of this.items) {
-                            if(!end.loom && wire.node.userData.loom.includes(cfPart(end.id).category)
-                                && wire.box.intersectsBox(end.box)) this.endpoints.add(end);
+                            if(end.loom || !contextIds.has(end.id)) continue;
+                            const seated=['TX2_NX','Nano_and_Xavier_Carrier'].includes(end.id);
+                            if(seated || wire.box.intersectsBox(end.box)) this.endpoints.add(end);
                         }
                     }
                 }
             }
             const cables=motion(this.phase,separation);
             const picks=[];
+            const contextIds=new Set(connectionContext[this.selectedPart]||[]);
             for(const item of this.items) {
                 const {node,stage,layer,id,loom}=item;
                 const {offset,alpha}=pose(this.phase,stage,layer,separation);
@@ -258,7 +270,8 @@ export function createLab(Base) {
                 const selected=this.highlighted===id && (!this.isolatedNode || this.isolatedNode===node);
                 if (!selected && (cutaway.has(id)||id.includes('M3X10-N')||id.startsWith('hex nuts')))
                     amount*=1-.89*smooth(this.cutaway);
-                if (this.highlighted && !selected && !this.endpoints.has(item)) amount*=1-focus;
+                if (this.highlighted && !selected && !this.endpoints.has(item)
+                    && !(contextIds.has(item.id)&&!item.loom)) amount*=1-focus;
                 // Copper windings and internal cores account for 2.6M triangles.
                 // Their external housings remain visible at overview distances.
                 if (interior.has(id) && (!this.near || this.highlighted) && !selected) amount=0;
@@ -324,8 +337,11 @@ export function createLab(Base) {
             const preview=cfPart(this.selectedPart)?.color && this.exploded ? motion(this.currentStep,1) : null;
             const boxes=[];
             const bounds=new THREE.Box3();
+            const contextIds=new Set(connectionContext[this.selectedPart]||[]);
             for(const item of this.items) {
-                if(item.stage>this.currentStep || (this.selectedPart?item.id!==this.selectedPart:item.loom)) continue;
+                if(item.stage>this.currentStep || (this.selectedPart
+                    ? item.id!==this.selectedPart && !contextIds.has(item.id)
+                    : item.loom)) continue;
                 if(this.selectedPart && this.selectedNode && item.node!==this.selectedNode) continue;
                 if(detail) {
                     if(this.currentStep===1 && !['电调','分电板'].includes(item.id)) continue;

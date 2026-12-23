@@ -124,9 +124,11 @@ def finish(name,ends=None,append=False):
 tx2=objects['WRJ-TX2_NX']
 tx2.data.clear_geometry()
 start()
-txpcb=material('TX2 NX PCB','18312c',.08,.34)
-txchip=material('TX2 NX Processor','101417',.18,.26)
-txmem=material('TX2 NX Memory','252a2d',.12,.34)
+# Reference photos show the TX2 NX as a black carrier PCB, a green NVIDIA
+# processor package, dark LPDDR4 packages and a bright ENIG edge connector.
+txpcb=material('TX2 NX PCB','111518',.08,.34)
+txchip=material('TX2 NX Processor','3a7858',.18,.28)
+txmem=material('TX2 NX Memory','24282b',.12,.34)
 # NVIDIA TX2 NX is a 69.6 x 45.0 mm 260-pin SO-DIMM module.  Keep the
 # carrier-facing PCB at the full envelope so the edge connector and mounting
 # bores sit on the board instead of reading as detached parts.
@@ -155,6 +157,9 @@ for x in [(-29.0+i*1.12) for i in range(52)]:
 label('TX2 NX',(0,17.2,119.0),2.1,ink,0,0)
 label('4GB',(0,14.0,119.0),1.15,ink,0,0)
 finish('TX2_NX')
+# The source carrier's PCB datum is around z=126.7 mm. The rebuilt module
+# must sit above its 260-pin socket instead of remaining below the carrier.
+tx2.location.z += .0098
 # Wrapped pouch pack. End crimp, side laminate, graphic sleeve and balance plug.
 shape((0,0,38),(33.95,105.98,21.98),wrap,2.6)
 for y in (-46,46): shape((0,y,38),(34,8,22),rubber,1.85)
@@ -479,6 +484,46 @@ shape((47.0,-8,133),(0.25,3.5,1.25),tin,.08)
 label('USB-A',(44.9,-8,136.2),1.0,ink,pi/2,pi/2)
 shape((31,-31,133),(7,7,5),rubber,.65)
 finish('DepthUSB',['双目相机','计算平台'])
+# Explicit A203 V2 carrier details. The imported carrier mesh is retained for
+# the original CAD fit, while this pass adds the visible board datum, TX2
+# SO-DIMM socket, retention latches and the real edge-I/O silhouettes.
+start()
+shape((0,0,126.45),(61.6,92.2,1.05),green,.75)
+for x in (-27.5,27.5):
+    for y in (-40.2,40.2):
+        shape((x,y,127.05),(3.2,3.2,.18),ic,.35,roundpart=True)
+        shape((x,y,127.18),(1.8,1.8,.12),gold,.18,roundpart=True)
+# 260-pin SO-DIMM receptacle at the module edge, with side latches.
+shape((0,-22.8,127.25),(34.5,3.8,2.45),ic,.28)
+shape((0,-22.8,128.1),(30.8,1.25,.55),pit,.12)
+for x in [(-15.2+i*1.12) for i in range(28)]:
+    shape((x,-24.02,128.18),(.42,.18,.24),gold,.04)
+for x in (-18.2,18.2):
+    shape((x,-22.8,128.7),(2.4,3.1,3.1),tin,.3)
+    shape((x,-22.8,130.0),(1.3,2.2,.35),ic,.1)
+# A203 V2 top-side I/O silhouettes, kept low so they read as sockets rather
+# than unrelated boxes. Positions follow the Seeed callout drawing.
+def io_block(x,y,w,h,label_text,insert=None):
+    shape((x,y,129.2),(w,h,5.2),ic,.45)
+    if insert:
+        shape((x,y-h*.52,129.2),(w*.72,.35,2.5),insert,.08)
+    label(label_text,(x,y-h*.58,132.15),1.0,ink,pi/2,pi/2)
+io_block(-23.8,42.0,10.5,7.0,'ETH')
+io_block(-10.8,42.0,7.0,6.2,'USB',blue)
+io_block(-2.0,42.0,7.0,6.2,'USB',blue)
+io_block(10.0,42.0,8.5,6.2,'HDMI',tin)
+shape((23.0,42.0,129.2),(6.4,6.2,5.2),amber,.5)
+label('DC',(23.0,38.2,132.15),1.0,ink,pi/2,pi/2)
+# M.2 Key-M storage and small CSI / multifunction headers on the opposite
+# side. They make the carrier a complete computer assembly without inventing
+# a direct cable into the TX2 package.
+shape((0,-8.0,125.72),(22.0,31.0,.45),ic,.32)
+shape((0,-8.0,125.98),(18.5,27.5,.16),onyx,.18)
+label('M.2',(0,-8.0,126.12),2.4,ink,0,0)
+for x in (-22.0,-14.0,14.0,22.0):
+    shape((x,25.0,128.0),(5.0,2.4,2.4),ivory,.24)
+    shape((x,24.7,129.2),(3.6,.35,.65),tin,.05)
+finish('Nano_and_Xavier_Carrier',append=True)
 bm.free()
 # Merge duplicate slots left by the CAD palette.
 for key in ('WRJ-Nano_and_Xavier_Carrier','WRJ-TX2_NX'):

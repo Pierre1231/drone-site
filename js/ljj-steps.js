@@ -22,7 +22,7 @@ const rows = [
 export const CF_CONNECTIONS = [
     ['Phase','电调 → 电机',1,'#aebdca'],['Supply','分电板 → 电调',1,'#ef7458'],
     ['Signal','飞控 → 电调',2,'#e1dbca'],['Regulated','分电板 → 飞控',2,'#f3b65d'],
-    ['CarrierPower','分电板 → 载板',4,'#fb7761'],['Telemetry','飞控 ↔ 载板',4,'#f1c56d'],
+    ['CarrierPower','分电板 → TX2 载板',4,'#fb7761'],['Telemetry','飞控 ↔ TX2（经载板）',4,'#f1c56d'],
     ['DepthUSB','相机 → 载板',4,'#9ab4cc'],['Pack','电池 → 分电板',5,'#f37752']
 ].map(([id,label,stage,color])=>({id,label,stage,color,part:id}));
 export function stageOf(id) {
@@ -44,7 +44,7 @@ export const CF_STEPS=rows.map(([tab,title,subtitle,detail,view,...marks],i)=>({
 const wireRoles={
     Signal:'后排 M1–M4 白线接信号，黑线接地。电机顺序仅作示意。',
     Regulated:'Power A 为六针模拟电源口。两根地线、两根采样线和两根稳压供电线。',
-    Telemetry:'前侧 TELEM1 使用 2、3、6 脚，分别为 TX、RX、地。载板端为示意。',
+    Telemetry:'前侧 TELEM1 使用 2、3、6 脚，分别为 TX、RX、地。另一端接 A203 载板，再进入 TX2 平台。',
     Pack:'黄色 XT60 连接主电源。白色平衡插头收在主线旁，保持未插接。'
 };
 export const CF_PARTS=CF_STEPS.flatMap(step=>step.parts.map(id=>({
