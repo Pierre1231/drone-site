@@ -7,7 +7,7 @@
     <meta name="description" content="WRJ-LJJ 防护圈四轴无人机三维装配与线束展示。">
     <meta name="theme-color" content="#f8f8f6">
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./css/crazyflie.css?v=20261223-material-2">
+    <link rel="stylesheet" href="./css/crazyflie.css?v=20261223-material-3">
 </head>
 <body class="cf-page" data-aircraft="ljj">
     <header class="cf-topbar">
@@ -72,10 +72,15 @@
                 <button id="cf-wires" class="cf-tool active" type="button" aria-label="显示或隐藏走线" aria-pressed="true"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 5 10 2-5h5"/></svg><span class="cf-tool-label">走线</span></button>
                 <button id="cf-explode" class="cf-tool" type="button" aria-label="显示或还原拆解视图" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 17h14"/></svg><span class="cf-tool-label">拆解</span></button>
                 <button id="cf-rotate" class="cf-tool" type="button" aria-label="开启或暂停自动旋转" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.4L3 9M3 4v5h5M4 13a8 8 0 0 0 14.6 4.4L21 15M21 20v-5h-5"/></svg><span class="cf-tool-label">旋转</span></button>
-                <button id="cf-bottom-view" class="cf-tool" type="button" aria-label="从底部查看走线与插头"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/><path d="M5 4h14"/></svg><span class="cf-tool-label">底视</span></button>
-                <button id="cf-top-view" class="cf-tool" type="button" aria-label="切换俯视"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="cf-tool-label">俯视</span></button>
+                <details class="cf-tool-menu">
+                    <summary class="cf-tool cf-tool-summary" aria-label="打开视角和标注选项"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="cf-tool-label">视角</span></summary>
+                    <div class="cf-tool-menu-panel">
+                        <button id="cf-bottom-view" class="cf-tool-option" type="button" aria-label="从底部查看走线与插头"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/><path d="M5 4h14"/></svg><span>底视</span></button>
+                        <button id="cf-top-view" class="cf-tool-option" type="button" aria-label="切换俯视"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>俯视</span></button>
+                        <button id="cf-labels" class="cf-tool-option" type="button" aria-label="显示或隐藏步骤标注" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h9M5 18h6"/></svg><span>标注</span></button>
+                    </div>
+                </details>
                 <button id="cf-home-view" class="cf-tool" type="button" aria-label="恢复默认三维视角"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 9-8 9-8-9 8-9Z"/><path d="M9 12h6"/></svg><span class="cf-tool-label">复位</span></button>
-                <button id="cf-labels" class="cf-tool" type="button" aria-label="显示或隐藏步骤标注" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h9M5 18h6"/></svg><span class="cf-tool-label">标注</span></button>
                 <span class="cf-toolbar-help">Esc 取消选择 · F 聚焦 · R 复位</span>
             </div>
             <nav id="cf-timeline" class="cf-timeline" aria-label="装配步骤"></nav>

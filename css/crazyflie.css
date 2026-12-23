@@ -1126,6 +1126,7 @@ body.cf-page {
         border-radius: 18px;
         transform: translateY(-50%);
         box-shadow: 0 16px 34px rgba(0, 0, 0, .22);
+        overflow: visible;
     }
 
     .cf-shell .cf-tool {
@@ -1151,8 +1152,8 @@ body.cf-page {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        width: 126px;
-        padding: 12px 8px 12px 12px;
+        width: 148px;
+        padding: 12px 9px 12px 9px;
         border: 1px solid rgba(255, 255, 255, .11);
         border-radius: 24px;
         background: rgba(26, 34, 36, .72);
@@ -1163,7 +1164,7 @@ body.cf-page {
 
     .cf-shell .cf-timeline::before {
         display: block;
-        left: 25px;
+        left: 38px;
         top: 28px;
         bottom: 28px;
         width: 1px;
@@ -1175,11 +1176,11 @@ body.cf-page {
 
     .cf-shell .cf-timeline button {
         display: grid;
-        grid-template-columns: 22px 1fr;
+        grid-template-columns: 26px 1fr;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         min-height: 46px;
-        padding: 7px 10px 7px 5px;
+        padding: 7px 8px;
         border: 0;
         border-radius: 12px;
         text-align: left;
@@ -1189,7 +1190,7 @@ body.cf-page {
     .cf-shell .cf-timeline button.active { border: 0; background: #dce8ff; color: #165dcc; box-shadow: 0 6px 16px rgba(0, 0, 0, .12); }
     .cf-shell .cf-timeline button.active::after {
         top: 50%;
-        left: 10px;
+        left: 35px;
         width: 7px;
         height: 7px;
         background: #165dcc;
@@ -1198,8 +1199,16 @@ body.cf-page {
     }
     .cf-shell .cf-timeline button.done { border-top-color: transparent; color: rgba(255, 255, 255, .72); }
     .cf-shell .cf-step-number { color: rgba(255, 255, 255, .5); font: 600 10px/1 var(--cf-mono); }
-    .cf-shell .cf-step-label { font: 600 12px/1.2 var(--cf-sans); }
+    .cf-shell .cf-step-label { font: 600 12px/1.2 var(--cf-sans); padding-left: 2px; }
     .cf-shell .cf-timeline button.active .cf-step-number { color: #165dcc; }
+
+    .cf-shell .cf-tool-menu { position: relative; margin-top: 5px; padding-top: 5px; border-top: 1px solid #dfe4e8; }
+    .cf-shell .cf-tool-menu summary { list-style: none; }
+    .cf-shell .cf-tool-menu summary::-webkit-details-marker { display: none; }
+    .cf-shell .cf-tool-menu-panel { position: absolute; right: calc(100% + 9px); top: 0; display: grid; gap: 3px; width: 118px; padding: 6px; border: 1px solid #dfe4e8; border-radius: 14px; background: rgba(255, 255, 255, .97); box-shadow: 0 14px 30px rgba(0, 0, 0, .18); }
+    .cf-shell .cf-tool-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; color: var(--cf-muted); background: transparent; font: 500 11px/1.2 var(--cf-sans); text-align: left; cursor: pointer; }
+    .cf-shell .cf-tool-option:hover { color: var(--cf-accent); background: #eaf1ff; }
+    .cf-shell .cf-tool-option .cf-tool-icon { width: 17px; height: 17px; flex: 0 0 auto; }
 }
 
 @media (max-width: 760px) {
@@ -1255,4 +1264,11 @@ body.cf-page {
 
     .cf-shell .cf-timeline button.active { border: 0; border-top: 2px solid var(--cf-accent); border-radius: 0; background: transparent; }
     .cf-shell .cf-timeline button.active::after { top: -4px; left: 50%; transform: translateX(-50%); }
+    .cf-shell .cf-tool-menu { position: relative; flex-shrink: 0; }
+    .cf-shell .cf-tool-menu summary { list-style: none; }
+    .cf-shell .cf-tool-menu summary::-webkit-details-marker { display: none; }
+    .cf-shell .cf-tool-menu-panel { position: absolute; left: 0; bottom: calc(100% + 8px); display: grid; gap: 3px; width: 118px; padding: 6px; border: 1px solid #dfe4e8; border-radius: 14px; background: rgba(255, 255, 255, .97); box-shadow: 0 14px 30px rgba(0, 0, 0, .18); }
+    .cf-shell .cf-tool-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; color: var(--cf-muted); background: transparent; font: 500 11px/1.2 var(--cf-sans); text-align: left; white-space: nowrap; }
+    .cf-shell .cf-tool-option:hover { color: var(--cf-accent); background: #eaf1ff; }
+    .cf-shell .cf-tool-option .cf-tool-icon { width: 17px; height: 17px; flex: 0 0 auto; }
 }
