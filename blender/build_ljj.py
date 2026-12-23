@@ -17,6 +17,7 @@ def material(name,hexcolor,metal=0,rough=.45):
     return m
 pcb=material('Solder mask','143934',.13,.32)
 green=material('Carrier mask','12634b',.09,.33)
+carrier_black=material('A203 V2 black PCB','101417',.12,.32)
 onyx=material('Module laminate','192b2c',.08,.35)
 ic=material('Epoxy','24272b',.04,.62)
 rubber=material('Black silicone','191b20',0,.52)
@@ -34,7 +35,7 @@ for name,colors in [('TX2',[onyx,ic,ic,gold,ic,ic,foil]),('Carrier',[])]:
     for i in range(58):
         old=bpy.data.materials.get(name+'-c'+str(i))
         if old is None: continue
-        new=colors[i] if colors else (green if i==34 else gold if i in (3,20,39,47) else
+        new=colors[i] if colors else (carrier_black if i==34 else gold if i in (3,20,39,47) else
             amber if i==48 else ivory if i in (0,30) else blue if i==55 else
             cap if i in (13,16,24,35) else ic if i in (4,6,7,11,12,17,18,21,22,23,27,29,31,33,38,44,49,51,53) else tin)
         old.user_remap(new)
@@ -488,7 +489,7 @@ finish('DepthUSB',['双目相机','计算平台'])
 # the original CAD fit, while this pass adds the visible board datum, TX2
 # SO-DIMM socket, retention latches and the real edge-I/O silhouettes.
 start()
-shape((0,0,126.45),(61.6,92.2,1.05),green,.75)
+shape((0,0,126.45),(61.6,92.2,1.05),carrier_black,.75)
 for x in (-27.5,27.5):
     for y in (-40.2,40.2):
         shape((x,y,127.05),(3.2,3.2,.18),ic,.35,roundpart=True)
@@ -523,6 +524,12 @@ label('M.2',(0,-8.0,126.12),2.4,ink,0,0)
 for x in (-22.0,-14.0,14.0,22.0):
     shape((x,25.0,128.0),(5.0,2.4,2.4),ivory,.24)
     shape((x,24.7,129.2),(3.6,.35,.65),tin,.05)
+# Carrier-side TELEM1 receptacle. It is coaxial with the white plug at
+# (-21,-46,127), so the highlighted harness has a visible mating socket.
+shape((-21,-45.7,127.25),(9.0,3.8,2.8),ic,.3)
+shape((-21,-47.65,127.3),(6.8,.72,1.9),pit,.12)
+for x in (-23.5,-22.25,-21,-19.75,-18.5):
+    shape((x,-48.0,127.4),(.42,.22,.55),gold,.04)
 finish('Nano_and_Xavier_Carrier',append=True)
 bm.free()
 # Merge duplicate slots left by the CAD palette.

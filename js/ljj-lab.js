@@ -140,7 +140,7 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex8');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex9');
                 scene.updateMatrixWorld(true);
                 for(let node of [...scene.children]) {
                     const loom=!!node.userData.loom;

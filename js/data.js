@@ -111,7 +111,7 @@ export const PART_META = {
     '电调': part('电子调速器', '接收控制指令并调节电机驱动，与对应的无刷电机配合工作。'),
     'px4飞控': part('CUAV X7+ Pro 飞控', '参考型号，待实机确认。飞控根据传感器数据调整姿态，通过信号线向电调发送指令。'),
     'TX2_NX': part('Jetson TX2 NX 计算模组', '源模型键名为 TX2_NX。官方模块是黑色 PCB、中央处理器、LPDDR4 和 260 针金手指接口，安装在 A203 V2 载板上。', true),
-    'Nano_and_Xavier_Carrier': part('计算平台载板', '为计算模组提供接口承载与安装位置，与模组组成一套平台。', true),
+    'Nano_and_Xavier_Carrier': part('Seeed A203 V2 载板', '黑色 A203 V2 载板提供 TX2 NX 的 260 针 SO-DIMM 插座、USB、HDMI、网口、M.2 和扩展接口。', true),
     'Intel_RealSense_Depth_Camera_D435': part('D435 深度相机', '机身前方的双目深度视觉部件，通过底座与支架固定在整机上。', true),
     '摄像头底座': part('摄像头底座', '承接相机安装结构，将视觉组件连接到机架。'),
     '摄像头支架': part('摄像头支架', '固定相机位置，与底座共同组成视觉组件的安装结构。'),

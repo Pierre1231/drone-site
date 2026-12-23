@@ -1,4 +1,4 @@
-import {classify, PART_META} from './data.js?v=cuav';
+import {classify, PART_META} from './data.js?v=flex9';
 
 export const CF_SPECS = [
     {label:'机型',value:'WRJ-LJJ'}, {label:'零件',value:'231 件'}, {label:'线束',value:'17 组'}
