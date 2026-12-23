@@ -1205,7 +1205,7 @@ body.cf-page {
     .cf-shell .cf-tool-menu { position: relative; margin-top: 5px; padding-top: 5px; border-top: 1px solid #dfe4e8; }
     .cf-shell .cf-tool-menu summary { list-style: none; }
     .cf-shell .cf-tool-menu summary::-webkit-details-marker { display: none; }
-    .cf-shell .cf-tool-menu-panel { position: absolute; right: calc(100% + 9px); top: 0; display: grid; gap: 3px; width: 118px; padding: 6px; border: 1px solid #dfe4e8; border-radius: 14px; background: rgba(255, 255, 255, .97); box-shadow: 0 14px 30px rgba(0, 0, 0, .18); }
+    .cf-shell .cf-tool-menu-panel { position: absolute; right: calc(100% + 9px); top: 50%; transform: translateY(-50%); display: grid; gap: 3px; width: 118px; padding: 6px; border: 1px solid #dfe4e8; border-radius: 14px; background: rgba(255, 255, 255, .97); box-shadow: 0 14px 30px rgba(0, 0, 0, .18); }
     .cf-shell .cf-tool-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; color: var(--cf-muted); background: transparent; font: 500 11px/1.2 var(--cf-sans); text-align: left; cursor: pointer; }
     .cf-shell .cf-tool-option:hover { color: var(--cf-accent); background: #eaf1ff; }
     .cf-shell .cf-tool-option .cf-tool-icon { width: 17px; height: 17px; flex: 0 0 auto; }

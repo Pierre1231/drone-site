@@ -73,16 +73,18 @@
                 <button id="cf-explode" class="cf-tool" type="button" aria-label="显示或还原拆解视图" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 17h14"/></svg><span class="cf-tool-label">拆解</span></button>
                 <button id="cf-rotate" class="cf-tool" type="button" aria-label="开启或暂停自动旋转" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.4L3 9M3 4v5h5M4 13a8 8 0 0 0 14.6 4.4L21 15M21 20v-5h-5"/></svg><span class="cf-tool-label">旋转</span></button>
                 <details class="cf-tool-menu">
-                    <summary class="cf-tool cf-tool-summary" aria-label="打开视角和标注选项"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="cf-tool-label">视角</span></summary>
+                    <summary class="cf-tool cf-tool-summary" aria-label="打开四向视角"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="cf-tool-label">视角</span></summary>
                     <div class="cf-tool-menu-panel">
-                        <button id="cf-bottom-view" class="cf-tool-option" type="button" aria-label="从底部查看走线与插头"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/><path d="M5 4h14"/></svg><span>底视</span></button>
                         <button id="cf-top-view" class="cf-tool-option" type="button" aria-label="切换俯视"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>俯视</span></button>
-                        <button id="cf-labels" class="cf-tool-option" type="button" aria-label="显示或隐藏步骤标注" aria-pressed="false"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h9M5 18h6"/></svg><span>标注</span></button>
+                        <button id="cf-bottom-view" class="cf-tool-option" type="button" aria-label="从底部查看走线与插头"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/><path d="M5 20h14"/></svg><span>下视</span></button>
+                        <button id="cf-front-view" class="cf-tool-option" type="button" aria-label="切换前视"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M7 7v10M17 7v10"/></svg><span>前视</span></button>
+                        <button id="cf-side-view" class="cf-tool-option" type="button" aria-label="切换侧视"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M7 6h10M7 18h10"/></svg><span>侧视</span></button>
                     </div>
                 </details>
                 <button id="cf-home-view" class="cf-tool" type="button" aria-label="恢复默认三维视角"><svg class="cf-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 9-8 9-8-9 8-9Z"/><path d="M9 12h6"/></svg><span class="cf-tool-label">复位</span></button>
                 <span class="cf-toolbar-help">Esc 取消选择 · F 聚焦 · R 复位</span>
             </div>
+            <button id="cf-labels" type="button" hidden aria-pressed="false">标注</button>
             <nav id="cf-timeline" class="cf-timeline" aria-label="装配步骤"></nav>
             <div class="cf-inspector-dock"><div class="cf-inspector-clip">
                 <section id="cf-part-inspector" class="cf-part-inspector" aria-labelledby="cf-inspector-title">

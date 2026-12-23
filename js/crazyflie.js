@@ -682,6 +682,8 @@ class CrazyflieLab {
         });
         document.getElementById('cf-top-view').addEventListener('click', () => this.topView());
         document.getElementById('cf-bottom-view').addEventListener('click', () => this.bottomView());
+        document.getElementById('cf-front-view').addEventListener('click', () => this.frontView());
+        document.getElementById('cf-side-view').addEventListener('click', () => this.sideView());
         document.getElementById('cf-play').addEventListener('click', event => {
             if (this.playTimer) this.stopPlay();
             else this.startPlay();
@@ -1430,6 +1432,22 @@ class CrazyflieLab {
         rotate.classList.remove('active');
         rotate.setAttribute('aria-pressed', 'false');
         this.fitCurrentStep(false, new THREE.Vector3(-.005, 1, 0));
+    }
+
+    frontView() {
+        this.controls.autoRotate = false;
+        const rotate = document.getElementById('cf-rotate');
+        rotate.classList.remove('active');
+        rotate.setAttribute('aria-pressed', 'false');
+        this.fitCurrentStep(false, new THREE.Vector3(0, .16, 1));
+    }
+
+    sideView() {
+        this.controls.autoRotate = false;
+        const rotate = document.getElementById('cf-rotate');
+        rotate.classList.remove('active');
+        rotate.setAttribute('aria-pressed', 'false');
+        this.fitCurrentStep(false, new THREE.Vector3(1, .16, 0));
     }
 
     startPlay() {
