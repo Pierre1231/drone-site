@@ -96,8 +96,8 @@
             <div class="stage-card">
                 <p class="stage-index">STAGE 03 <span class="dim">/ 05</span></p>
                 <h2 class="stage-title">航电核心</h2><p class="stage-sub">AVIONICS CORE</p>
-                <p class="stage-desc">飞行控制板、TX2 NX 计算模组与载板叠装入舱，姿态控制与任务计算各司其职。</p>
-                <p class="stage-specs"><span data-spec-category="飞控" data-spec-label="FCU">FCU —</span><span data-spec-category="计算平台" data-spec-label="COMPUTE PARTS">COMPUTE PARTS —</span><span>模组 + 载板 · 一套平台</span></p>
+                <p class="stage-desc">飞控与树莓派 5 分层安装，通过 TELEM2 和 GPIO 串口交换数据。</p>
+                <p class="stage-specs"><span data-spec-category="飞控" data-spec-label="FCU">FCU —</span><span data-spec-category="计算平台" data-spec-label="COMPUTE PARTS">COMPUTE PARTS —</span><span>树莓派 5</span></p>
             </div>
         </section>
         <section class="panel stage" data-stage="3">
@@ -170,7 +170,7 @@
     {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
     </script>
     <script type="module">
-        import('./js/main.js?v=ljj-loom2').catch(error => {
+        import('./js/main.js?v=pi5-2').catch(error => {
             console.error('查看器入口加载失败', error);
             document.getElementById('boot-error').hidden = false;
             document.getElementById('btn-reload').onclick = () => window.location.reload();

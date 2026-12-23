@@ -6,7 +6,56 @@ sc=bpy.context.scene
 
 def tree(o):
     return BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
-fixed=[(o.name,tree(o)) for o in sc.objects if o.get('part_name') in ['机架底座','机架顶板','盖板','起落架','6x3 prop','摄像头底座','铜柱M3_15','铜柱M3_20','六角螺柱','电池仓','电池挡板','起落架杆','铝柱','铝柱 30']]
+fixed=[(o.name,tree(o)) for o in sc.objects if o.get('part_name') in ['机架底座','机架顶板','盖板','起落架','6x3 prop','摄像头底座','铜柱M3_15','铜柱M3_20','铜柱M3_6','六角螺柱','电池仓','电池挡板','起落架杆','铝柱','铝柱 30']]
+
+# Probe the saved meshes, including the actual bores and seating faces.
+def check_mounts():
+    frame=tree(bpy.data.objects['WRJ-机架顶板'])
+    cover=tree(bpy.data.objects['WRJ-盖板'])
+    board=tree(bpy.data.objects['WRJ-Raspberry_Pi_5'])
+    def distance(surface,origin,direction,expected):
+        hit=surface.ray_cast(Vector(origin)*.001,Vector(direction))[3]
+        assert hit is not None and abs(hit*1000-expected)<.02,(origin,direction,expected,hit)
+
+    def bore(surface,x,y,z,radius,start=0):
+        for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+            distance(surface,(x+dx*start,y+dy*start,z),(dx,dy,0),radius-start)
+
+    axes={(x,y) for x in (-32,32) for y in (-42.01,41.99)}
+    for x,y in axes:
+        bore(frame,x,y,110,1.7)
+        bore(cover,x,y,147.5,1.7)
+        distance(frame,(x+2,y,112),(0,0,-1),1)
+        distance(cover,(x+2,y,145),(0,0,1),1)
+        distance(cover,(x+2,y,150),(0,0,-1),1)
+    for x in (-24.5,24.5):
+        for y in (-19,39):
+            bore(frame,x,y,110,1.4,1.3)
+            bore(board,x,y,118,1.35)
+            bore(board,x,y,126.8,1.35,1.29)
+            distance(board,(x+2,y,110),(0,0,1),1)
+    def check_group(centers):
+        assert len(centers)==4 and all(any((c-Vector(p)).length<.02 for c in centers) for p in axes),centers
+    tips=[]
+    for o in sc.objects:
+        if 'M3X6-C' not in o.name: continue
+        points=[o.matrix_world@v.co*1000 for v in o.data.vertices]
+        tip=[p.xy for p in points if abs(p.z-115)<.02]
+        if tip: tips.append(Vector([(min(a)+max(a))/2 for a in zip(*tip)]))
+    check_group(tips)
+    for length,base in [(15,111),(20,126),(6,149)]:
+        centers=[]
+        for o in sc.objects:
+            if o.get('part_name')!='铜柱M3_'+str(length): continue
+            points=[o.matrix_world@v.co*1000 for v in o.data.vertices]
+            center=Vector([(min(a)+max(a))/2 for a in zip(*(v.xy for v in points))])
+            centers.append(center)
+            body=[p.z for p in points if (p.xy-center).length>2]
+            assert abs(min(body)-base)<.01 and abs(max(body)-base-length)<.01,o.name
+            bore(tree(o),*center,base+1,1.52)
+        check_group(centers)
+    print('Passed cover, frame, four M3 screws, twelve standoffs and four Pi feet')
+check_mounts()
 bundles={}
 contacts={}
 for o in sc.objects:
@@ -16,13 +65,16 @@ for o in sc.objects:
         assert not collisions,(o.name,collisions)
         bundles[o.name]=t
         contacts[o.name]=set()
-    elif o.get('part_name') not in ['电调','电池','分电板','px4飞控','TX2_NX','Nano_and_Xavier_Carrier','01000A-040-001-UE','Intel_RealSense_Depth_Camera_D435']: o.hide_render=True
+    elif o.get('part_name') not in ['电调','电池','分电板','px4飞控','Raspberry_Pi_5','01000A-040-001-UE','Intel_RealSense_Depth_Camera_D435']: o.hide_render=True
 parts={'01000A-040-002-LE':'电机','电调':'电调','电池':'电池','px4飞控':'飞控',
-       '分电板':'分电板','Nano_and_Xavier_Carrier':'计算平台','Intel_RealSense_Depth_Camera_D435':'双目相机'}
+       '分电板':'分电板','Raspberry_Pi_5':'计算平台','Intel_RealSense_Depth_Camera_D435':'双目相机'}
 for o in sc.objects:
     key=o.get('part_name')
     if key in parts:
         surface=tree(o)
+        if key=='Raspberry_Pi_5':
+            clashes=[name for name,obstacle in fixed if obstacle.overlap(surface)]
+            assert not clashes,(key,clashes)
         for name,t in bundles.items():
             if surface.overlap(t): contacts[name].add(parts[key])
 assert len(bundles)==17
@@ -78,8 +130,15 @@ for name in bundles:
         for i,color in enumerate([black,black,white,yellow,red,red]):
             pin(leads[i],color,(9.4+i*1.4,33.76,82.7))
     elif name=='Telemetry':
-        for lead,color,n in zip(leads,[white,yellow,black],[2,3,6]):
-            pin(lead,color,(-15+(n-3.5)*1.24,-31.7,76.6),1)
+        for lead,color,n,y in zip(leads,[white,yellow,black],[2,3,6],[23.97,26.51,29.05]):
+            pin(lead,color,(15+(n-3.5)*1.24,-31.7,76.6),1)
+            pin(lead,color,(25.77,y,138))
+    elif name=='DepthUSB':
+        pin(leads[0],black,(-48,-14.3,170),1)
+        pin(leads[0],black,(1.1,-57,139.5))
+    elif name=='CarrierPower':
+        for lead,color,z in zip(leads,[red,black],[128.025,130.575]):
+            pin(lead,color,(-39,31.3,z))
 print('Passed strand clearance and X7 connector registration checks')
 def moving_surface(o,delta):
     return BVHTree.FromPolygons([o.matrix_world@v.co+delta for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
@@ -122,10 +181,10 @@ def render(name,at,delta,width):
     cam.rotation_euler=(-Vector(delta)).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=os.path.abspath('artifacts/ljj/'+name+'.png')
     bpy.ops.render.render(write_still=True)
-render('telem1',(-13,-34,79),(-.13,-.36,.18),46)
+render('telem2',(13,-34,79),(-.13,-.36,.18),46)
 render('stack',(0,18,87),(.25,.32,.14),255)
 for o in sc.objects:
-    if o.type=='MESH' and (o.get('part_name') in ['TX2_NX','Nano_and_Xavier_Carrier','Intel_RealSense_Depth_Camera_D435'] or o.name in ['DepthUSB','Telemetry','CarrierPower']): o.hide_render=True
+    if o.type=='MESH' and (o.get('part_name') in ['Raspberry_Pi_5','Intel_RealSense_Depth_Camera_D435'] or o.name in ['DepthUSB','Telemetry','CarrierPower']): o.hide_render=True
 render('rear-ports',(0,29,84),(-.06,.29,.31),65)
 render('power',(0,32,73),(.065,-.11,.45),189)
 render('flight',(0,4,93),(.08,-.19,.4),106)
@@ -135,9 +194,9 @@ for o in sc.objects:
     if o.type=='MESH': o.hide_render=o.name not in ['Pack','WRJ-电池','WRJ-分电板']
 render('pack',(0,40,51),(.32,.10,.22),224)
 for o in sc.objects:
-    if o.type=='MESH': o.hide_render=o.name not in ['WRJ-Nano_and_Xavier_Carrier','WRJ-TX2_NX']
-render('carrier',(0,0,127),(.25,.24,.36),148)
-render('module',(0,0,123),(-.16,.11,-.42),145)
+    if o.type=='MESH': o.hide_render=o.name!='WRJ-Raspberry_Pi_5'
+render('pi5',(0,0,127),(-.17,-.12,.36),134)
+render('pi5-bottom',(0,0,123),(-.16,.11,-.42),145)
 
 for o in sc.objects:
     if o.type=='MESH': o.hide_render=o.name!='WRJ-px4飞控'

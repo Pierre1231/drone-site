@@ -8,8 +8,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { classify, STAGES, stageIndexOf, VIEWER_BREAKPOINT } from './data.js?v=20261018-3';
-import { buildCatalog } from './catalog.js?v=20261018-3';
+import { classify, STAGES, stageIndexOf, VIEWER_BREAKPOINT } from './data.js?v=pi5-1';
+import { buildCatalog } from './catalog.js?v=pi5-1';
 import { createFrameProbe } from './frame-metrics.js?v=20261018-3';
 import { applyNarrativeAppearance } from './appearance.js?v=20261018-3';
 import { Narrative } from './narrative.js?v=20261018-3';
@@ -184,7 +184,7 @@ function startViewer() {
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
-    loader.load('assets/ljj.glb?v=x7-loom2', (gltf) => {
+    loader.load('assets/ljj.glb?v=pi5-2', (gltf) => {
         try {
         const model = gltf.scene;
 

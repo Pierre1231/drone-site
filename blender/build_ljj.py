@@ -7,15 +7,13 @@ bpy.ops.import_scene.gltf(filepath=os.path.abspath('assets/drone.glb'))
 sc=bpy.context.scene
 sc.unit_settings.length_unit='MILLIMETERS'
 objects=bpy.data.objects
-# The source CAD instances carry placement transforms from the old drone
-# assembly. Rebuilding these two parts in absolute assembly coordinates must
-# start from a clean object transform or every new socket and cable endpoint
-# inherits the stale offset.
-for key in ('WRJ-TX2_NX','WRJ-Nano_and_Xavier_Carrier'):
-    if key in objects:
-        objects[key].location=(0,0,0)
-        objects[key].rotation_euler=(0,0,0)
-        objects[key].scale=(1,1,1)
+# Preserve the source assembly's explosion metadata, but replace both CAD boards.
+compute=objects['WRJ-TX2_NX']
+compute.name='WRJ-Raspberry_Pi_5'
+compute['part_name']='Raspberry_Pi_5'
+compute.matrix_world=Matrix.Identity(4)
+objects.remove(objects['WRJ-Nano_and_Xavier_Carrier'],do_unlink=True)
+
 def material(name,hexcolor,metal=0,rough=.45):
     m=bpy.data.materials.new(name)
     m.use_nodes=True
@@ -25,9 +23,10 @@ def material(name,hexcolor,metal=0,rough=.45):
     m.roughness=s['Roughness'].default_value=rough
     return m
 pcb=material('Solder mask','143934',.13,.32)
-green=material('Carrier mask','12634b',.09,.33)
-carrier_black=material('A203 V2 black PCB','101417',.12,.32)
+green=material('Header mask','12634b',.09,.33)
+pi_mask=material('Raspberry Pi 5 PCB','148653',.12,.32)
 onyx=material('Module laminate','192b2c',.08,.35)
+pimem=material('Raspberry Pi 5 LPDDR4X','24282b',.12,.34)
 ic=material('Epoxy','24272b',.04,.62)
 rubber=material('Black silicone','191b20',0,.52)
 red=material('Red silicone','cd3026')
@@ -40,16 +39,6 @@ cap=material('Ceramic','ad8860')
 foil=material('Cell edge','777f89',.47,.34)
 wrap=material('Shrink film','30343d',.08,.26)
 blue=material('USB insert','26629a')
-for name,colors in [('TX2',[onyx,ic,ic,gold,ic,ic,foil]),('Carrier',[])]:
-    for i in range(58):
-        old=bpy.data.materials.get(name+'-c'+str(i))
-        if old is None: continue
-        new=colors[i] if colors else (carrier_black if i==34 else gold if i in (3,20,39,47) else
-            amber if i==48 else ivory if i in (0,30) else blue if i==55 else
-            cap if i in (13,16,24,35) else ic if i in (4,6,7,11,12,17,18,21,22,23,27,29,31,33,38,44,49,51,53) else tin)
-        old.user_remap(new)
-bpy.data.materials['Carrier-接口金属壳'].user_remap(tin)
-
 def start():
     global bm,mats,strands
     strands=[]
@@ -127,50 +116,239 @@ def finish(name,ends=None,append=False):
     bm.free()
     o.data=me
     start()
-# Rebuild the TX2 NX module from the official 69.6 × 45.6 mm SOM
-# envelope. The source mesh was a smooth white placeholder. The real module
-# is a dark PCB with a central NVIDIA package, LPDDR4 packages, power parts,
-# and a gold SODIMM edge connector.
-tx2=objects['WRJ-TX2_NX']
-tx2.data.clear_geometry()
+# Keep the Pi in board coordinates until the final quarter turn. Its USB edge
+# faces the nose (-Y), leaving the camera uprights outside the 56 mm width.
+# Reference: datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf
 start()
-# Reference photos show the TX2 NX as a black carrier PCB, a green NVIDIA
-# processor package, dark LPDDR4 packages and a bright ENIG edge connector.
-txpcb=material('TX2 NX PCB','111518',.08,.34)
-txchip=material('TX2 NX Processor','3a7858',.18,.28)
-txmem=material('TX2 NX Memory','24282b',.12,.34)
-# NVIDIA TX2 NX is a 69.6 x 45.0 mm 260-pin SO-DIMM module.  Keep the
-# carrier-facing PCB at the full envelope so the edge connector and mounting
-# bores sit on the board instead of reading as detached parts.
-shape((0,0,118.15),(69.6,45.0,1.35),txpcb,.75)
-# Four mounting bores and plated rings.
-for x in (-29.0,29.0):
-    for y in (-18.8,18.8):
-        shape((x,y,118.9),(2.2,2.2,.2),ic,.25,roundpart=True)
-        shape((x,y,119.05),(1.35,1.35,.16),gold,.12,roundpart=True)
-# Processor and two LPDDR4 packages.
-shape((0,2.0,119.35),(10.3,9.2,1.45),txchip,.45)
-label('NVIDIA',(0,2.0,120.12),1.45,ink,0,0)
-for x in (-15.2,15.2):
-    shape((x,4.0,119.25),(6.8,8.0,1.05),txmem,.38)
-    for yy in (-2.4,0,2.4): shape((x,4.0+yy,119.84),(5.2,.36,.08),tin,.06)
-# PMICs, inductors and decoupling groups.
-for x,y,w,h in [(-20,-8,3.6,2.8),(-12,-9,3.0,2.4),(13,-9,3.0,2.4),(21,-6,3.6,2.8),(-19,12,3.0,2.4),(20,13,3.0,2.4)]:
-    shape((x,y,119.1),(w,h,.75),ic,.16)
-    shape((x,y,119.56),(w*.62,h*.62,.18),tin,.06)
-for x in range(-26,27,5):
-    for y in (-14,-10,14): shape((x,y,119.05),(1.25,.75,.16),gold,.05)
-# 260-pin edge connector on the underside.
-shape((0,-21.7,117.62),(30.0,1.5,.72),ic,.16)
-for x in [(-29.0+i*1.12) for i in range(52)]:
-    shape((x,-22.5,117.58),(.48,.34,.28),gold,.04)
-label('TX2 NX',(0,17.2,119.0),2.1,ink,0,0)
-label('4GB',(0,14.0,119.0),1.15,ink,0,0)
-finish('TX2_NX')
-# The source carrier's PCB datum is around z=126.7 mm. The rebuilt module
-# must sit above its 260-pin socket instead of remaining below the carrier.
-tx2.rotation_euler[2]=pi/2
-tx2.location.z += .0098
+deck=127.6
+def component(x,y,w,h,height,m,bevel=.1,base=deck,angle=0):
+    shape((x,y,base+height/2),(w,h,height),m,bevel,angle)
+
+def disc(x,y,z,radius,height,m):
+    shape((x,y,z),(radius,0,height),m,roundpart=True)
+
+def ring(x,y,z,outer,inner,height,m):
+    loops=[]
+    for r,h in [(outer,-1),(outer,1),(inner,1),(inner,-1)]:
+        loops.append([bm.verts.new((x+r*math.cos(i*pi/16),y+r*math.sin(i*pi/16),z+h*height/2))
+                      for i in range(32)])
+    for a,b in zip(loops,loops[1:]+loops[:1]):
+        paint([bm.faces.new((a[i-1],a[i],b[i],b[i-1])) for i in range(32)],m)
+
+def subtract(obj):
+    cutter=bpy.context.object
+    cut=obj.modifiers.new('Mounting hole','BOOLEAN')
+    cut.operation='DIFFERENCE'
+    cut.object=cutter
+    bpy.context.view_layer.objects.active=obj
+    bpy.ops.object.modifier_apply(modifier=cut.name)
+    objects.remove(cutter,do_unlink=True)
+
+def drill(obj,x,y,z,radius):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=radius*.001,depth=.005,
+                                      location=(x*.001,y*.001,z*.001))
+    subtract(obj)
+
+# Board outline, actual holes, plated rims and insulated spacers.
+component(0,0,85,56,1.6,pi_mask,0,126)
+vertical=[e for e in bm.edges if abs(e.verts[0].co.z-e.verts[1].co.z)>1]
+bmesh.ops.bevel(bm,geom=vertical,offset=3,segments=8,affect='EDGES')
+holes=[(x,y) for x in (-39,19) for y in (-24.5,24.5)]
+# Use the board alone for the cut, before the smaller components are added.
+finish('Raspberry_Pi_5')
+for x,y in holes:
+    drill(compute,x,y,126.8,1.35)
+    ring(x,y,deck+.025,2.9,1.35,.05,gold)
+    ring(x,y,118.5,2.55,1.35,15,rubber)
+    ring(x,y,deck+.35,2.15,1.35,.62,tin)
+    disc(x,y,deck-2.34,1.24,6,tin)
+    shape((x,y,deck+1.04),(2.1,0,.76),tin,.17,roundpart=True)
+    shape((x,y,deck+1.42),(2.65,.42,.02),ic)
+
+# Core packages and compact finned heatsink with a ducted fan.
+component(-9,-5,17,17,1.4,ic)
+component(-9,-5,16,16,.5,tin,.16,129)
+component(-9,-5,22,21,1.5,foil,.3,129.5)
+for n in range(15):
+    component(-19.5+1.5*n,-5,.6,20,3.5,tin,.09,131)
+ring(-9,-5,136.7,10.35,9.35,4.4,rubber)
+disc(-9,-5,136.9,3.45,3.9,ic)
+disc(-9,-5,138.92,2.85,.15,foil)
+for i in range(11):
+    a=i*2*pi/11
+    component(-9+5.8*math.cos(a),-5+5.8*math.sin(a),6.4,1.45,2.4,ic,.42,135.5,a+.45)
+for side in (-1,1):
+    for end in (-1,1):
+        disc(-9+side*9,-5+end*9,136.7,1.38,4.4,rubber)
+        disc(-9+side*9,-5+end*9,138.94,.78,.13,tin)
+component(16,7,12.4,12.4,1.45,ic,.26)
+label('RP1',(16,7,129.09),2.2)
+component(-9,11.4,14.6,10.2,1.15,pimem,.2)
+label('LPDDR4X',(-9,11.4,128.79),1.5)
+component(-30,14,10.5,13,1.45,tin,.35)
+component(-31,-12,6.2,6.2,1.1,ic)
+component(21,-5,5.8,5.8,.9,ic,.16,deck,pi/4)
+component(-36,0,16,12,1.5,tin,.18,124.5)
+component(-42,0,4.2,10.9,.85,ic,.08,124.84)
+label('Raspberry Pi 5',(-10,19,127.65),2.7)
+for x,y,n in [(-35,-6,7),(-36,-17,7),(-24,-13,6),(-23,6,4),(2,15,5),(6,6,5),(6,-5,5),(0,9,4)]:
+    for i in range(n):
+        px=x+i*1.8
+        component(px,y,1.1,2,.4,tin,.07)
+        component(px,y,1.13,1.28,.49,cap if i%3 else ic,.06)
+for x in (6.2,12.5,-39.6):
+    y=2 if x<0 else -19.5
+    component(x,y,3.2,12 if x<0 else 15.5,3.4,ivory,.15)
+    component(x-.65,y,1.22,11 if x<0 else 14.8,.6,ic,.08,131)
+    for i in range(18):
+        component(x+1.8,y+(i-8.5)*.5,.8,.24,.25,gold,.03)
+component(24.2,23.6,3.1,6.5,4.5,ivory)
+for x in (-22.6,-10):
+    component(x,-24,5,3.5,3.8,ivory)
+    component(x,-24,3.7,2,.08,ic,.02,131.4)
+component(-42,-10,3,4.2,2.3,tin)
+component(-43.3,-10,2.2,2.8,1.4,ic)
+
+# The outer (even) row carries pins 6, 8 and 10.
+component(-10,24.5,50.8,5.08,2.5,rubber,.22)
+gpio_start=-10-19*1.27
+for col in range(20):
+    for row in (-1,1):
+        x,y=gpio_start+col*2.54,24.5+row*1.27
+        component(x,y,.64,.64,6.1,gold,.07,130.1)
+        disc(x,y,125.96,.87,.13,tin)
+        component(x,y,.57,.57,1.3,gold,.04,124.7)
+
+# Paired Type-A sockets and an RJ45 jack. Recess the inserts behind the lip.
+for y,insert in [(19,ic),(1.1,blue)]:
+    component(35.95,y,14.9,13.5,15.8,tin,.32)
+    for z in (131.8,139.5):
+        shape((44.45,y,z),(2.1,13.5,6.9),tin,.16)
+        shape((45.51,y,z),(.08,12.65,5.84),rubber)
+        shape((45.61,y,z+.99),(.31,11.65,1.8),insert,.06)
+        for k in (-3.5,-1,1,3.5):
+            shape((45.78,y+k,z+.36),(.1,.82,.33),gold)
+    for dy in (-3,3):
+        component(39,y+dy,4.2,1.8,.1,foil,.04,143.4)
+        component(39.6,y+dy,3.2,1.28,.18,tin,.04,143.5)
+component(35,-17.8,21,16,13.5,tin,.36)
+shape((45.51,-17.8,134.8),(.12,12.6,9.2),rubber)
+shape((45.55,-17.8,130.2),(.13,6,2.2),ic)
+for i in range(8):
+    shape((45.62,-21.3+i,138.3),(.14,.5,1.4),gold)
+for y,m in [(-24,green),(-11.6,amber)]:
+    shape((45.6,y,130),(.3,2.2,1.65),m,.1)
+for x,w,title in [(-31.3,9.2,'USB-C'),(-16.7,7.1,'HDMI 0'),(-3.3,7.1,'HDMI 1')]:
+    component(x,-25.6,w,7.2,3.4,tin,.61)
+    shape((x,-29.2,129.3),(w-.9,.16,2.58),rubber,.07)
+    shape((x,-29.34,129.3),(w-2.65,.29,.67),ic,.08)
+    label(title,(x,-20.4,127.66),1.24)
+finish('Raspberry_Pi_5',append=True)
+board_rotation=Matrix.Rotation(-pi/2,4,'Z')
+compute.data.transform(board_rotation)
+
+# The Pi feet and the cover use two independent patterns on the same deck.
+frame=objects['WRJ-机架顶板']
+frame_top=111
+axes=[(x,y) for x in (-32,32) for y in (-42.01,41.99)]
+cover_bottom=frame_top+15+20
+cover_thickness=3
+cover_z=cover_bottom+cover_thickness/2
+
+# Close the four obsolete CAD bores at X = +/-27 before cutting the new
+# pattern. Weld the split glTF normals first so each rim is a single loop.
+plate=bmesh.new()
+plate.from_mesh(frame.data)
+bmesh.ops.remove_doubles(plate,verts=list(plate.verts),dist=.000002)
+old_rims=set()
+for v in plate.verts:
+    x,y,z=frame.matrix_world@v.co*1000
+    if math.hypot(abs(x)-27,abs(y)-42)<1.8:
+        old_rims.add(v)
+walls=[f for f in plate.faces if all(v in old_rims for v in f.verts)]
+bmesh.ops.delete(plate,geom=walls,context='FACES')
+rims=[e for e in plate.edges if e.is_boundary]
+caps=bmesh.ops.holes_fill(plate,edges=rims)['faces']
+assert len(caps)==8 and all(e.is_manifold for e in plate.edges)
+bmesh.ops.triangulate(plate,faces=caps)
+plate.normal_update()
+plate.to_mesh(frame.data)
+plate.free()
+for x,y in axes:
+    drill(frame,x,y,frame_top-1,1.7)
+for u,v in holes:
+    x,y,z=board_rotation@Vector((u,v,0))
+    drill(frame,x,y,frame_top-1,1.4)
+    # Captive screws stay with the deck as the insulated feet lift away.
+    disc(x,y,frame_top+1,1.24,6,tin)
+    shape((x,y,frame_top-2.6),(2.2,0,1.2),tin,.2,roundpart=True)
+finish('机架顶板',append=True)
+
+# Locate the four upward-facing M3 screws by their shafts in the source CAD.
+def mount_axis(obj):
+    center=sum((obj.matrix_world@Vector(p) for p in obj.bound_box),Vector())*125
+    return min(axes,key=lambda p:math.hypot(center.x-p[0],center.y-p[1]))
+
+for obj in sc.objects:
+    if 'M3X6-C' not in obj.name: continue
+    shaft=[obj.matrix_world@v.co*1000 for v in obj.data.vertices]
+    tip=[p for p in shaft if abs(p.z-115)<.01]
+    if not tip: continue
+    x,y=mount_axis(obj)
+    for i,target in enumerate((x,y)):
+        coords=[p[i] for p in tip]
+        obj.location[i]+=(target-(min(coords)+max(coords))/2)*.001
+
+# One closed hex body per size. Represent the threads by mating cylinders
+# so the shoulder, rather than the tip of the stud, sets the stack height.
+def standoff(length,brass):
+    mesh=bpy.data.meshes.new('M3x'+str(length))
+    bore=min(length-1,6.2)
+    profile=[(1.52,bore),(1.52,0),(2.08,0),(2.25,.17),
+             (2.25,length-.17),(2.08,length),(1.5,length),
+             (1.5,length+5.8),(1.3,length+6)]
+    rings=[]
+    for radius,z in profile:
+        row=[]
+        for i in range(36):
+            a=i*pi/18
+            r=radius/math.cos(a%(pi/3)-pi/6) if radius>2 else radius
+            row.append(bm.verts.new((r*math.cos(a),r*math.sin(a),z)))
+        rings.append(row)
+    bm.faces.new(rings[0][::-1])
+    for lower,upper in zip(rings,rings[1:]):
+        for i in range(36):
+            bm.faces.new((lower[i-1],lower[i],upper[i],upper[i-1]))
+    bm.faces.new(rings[-1])
+    bm.transform(Matrix.Scale(.001,4))
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    mesh.materials.append(brass)
+    bm.clear()
+    return mesh
+
+for length,base in [(15,frame_top),(20,frame_top+15),(6,cover_bottom+cover_thickness)]:
+    posts=[o for o in sc.objects if o.get('part_name')=='铜柱M3_'+str(length)]
+    body=standoff(length,posts[0].data.materials[0])
+    for obj in posts:
+        x,y=mount_axis(obj)
+        obj.data=body
+        obj.matrix_world=Matrix.Translation(Vector((x,y,base))*.001)
+
+shape((0,-.01,cover_z),(70,90,cover_thickness),onyx,.55)
+finish('盖板')
+cover=objects['WRJ-盖板']
+bpy.ops.mesh.primitive_cube_add(size=.001,location=(0,-.00001,cover_z*.001),scale=(58,78,5))
+subtract(cover)
+for x,y in axes:
+    drill(cover,x,y,cover_z,1.7)
+
+# Rear recess between the two screw bosses on the D435. The receptacle
+# belongs to the camera so it stays in place when the cable is hidden.
+shape((-39.5,-18.9,170),(4,1.25,8.9),tin,.53)
+shape((-39.5,-18.24,170),(3.1,.22,8.1),ic,.11)
+shape((-39.5,-18.06,170),(.75,.42,6.6),blue,.14)
+finish('Intel_RealSense_Depth_Camera_D435',append=True)
 # Wrapped pouch pack. End crimp, side laminate, graphic sleeve and balance plug.
 shape((0,0,38),(33.95,105.98,21.98),wrap,2.6)
 for y in (-46,46): shape((0,y,38),(34,8,22),rubber,1.85)
@@ -460,108 +638,46 @@ for k,m in enumerate([rubber,rubber,ivory,amber,red,red]):
     lead([(x,50,71),(x,50,78),(3+x,47+u*.82,86+u*.65),
           (10+x,40+u*.82,90+u*.65),(12.9+x,33.76,88),(12.9+x,33.76,82.7)],.42,m)
 finish('Regulated',['飞控','分电板'])
-# Side harness to the avionics deck.
-shape((8,86,68),(7,4,3.4),ivory,.3)
+# The power branch includes a dedicated regulated USB-C supply at the PDB.
+shape((8,86,69),(7,4,5.6),onyx,.35)
+label('5V DC', (8,86,71.84),1.55)
 for k,m in enumerate([red,rubber]):
-    lead([(6.7+k*2.6,86,69),(6.7+k*2.6,79,80),(2.7+k*2.6,72,95),(.7+k*2.6,67,110),(-5.3+k*2.6,55,130),(-6.3+k*2.6,40,135)],.94,m)
-shape((-5,40,135),(8,7,6.5),amber,.6)
+    d=(k-.5)*2.55
+    lead([(8+d,86,70),(8+d,79,80),(2+d,72,95),(-9,65,115+d),
+          (-37,60,127+d),(-53,45,129.3+d),(-51,31.3,129.3+d),(-39,31.3,129.3+d)],.89,m)
+shape((-34.7,31.3,129.3),(10.4,10,5.7),rubber,.95)
+shape((-29.5,31.3,129.3),(2,7.8,2.4),tin,.38)
+shape((-40,31.3,129.3),(3.4,5.8,4.9),ic,.6)
 finish('CarrierPower',['分电板','计算平台'])
-# Three populated positions of the six-way TELEM1 shell: TX, RX, GND.
-shape((-15,-31.7,74.8),(8,3.6,5),ivory,.24)
-shape((-15,-33.55,75.2),(4,.8,2.5),ivory,.19)
+
+# PX4 companion link. TELEM2 TX, RX and GND mate with Pi RX, TX and GND.
+shape((15,-31.7,74.8),(8,3.6,5),ivory,.24)
+shape((15,-33.55,75.2),(4,.8,2.5),ivory,.19)
 for j in range(6):
-    x=-15+(j-2.5)*1.24
-    shape((x,-31.7,77.29),(.98,1.25,.11),pit)
-for k,(pin,m) in enumerate([(2,ivory),(3,amber),(6,rubber)]):
-    x=-15+(pin-3.5)*1.24
-    lead([(x,-31.7,76.6),(x,-34,85),(-18+k*1.9,-45,91),
-          (-10+k*1.9,-58,99),(-7+k*1.9,-63,110),(-8+k*1.9,-55,124),(-12+k*1.9,-41,127)],.48,m)
-shape((-12,-41.7,127),(8,5,4),ivory,.4)
+    shape((15+(j-2.5)*1.24,-31.7,77.29),(.98,1.25,.11),pit)
+for k,(pin,col,m) in enumerate([(2,4,ivory),(3,3,amber),(6,2,rubber)]):
+    x=15+(pin-3.5)*1.24
+    y=-(gpio_start+col*2.54)
+    d=(k-1)*1.65
+    lead([(x,-31.7,76.6),(x,-34,85),(9+d,-47,93),(8+d,-58-d,108+d),
+          (19+d,-55-d,116+d),(24+d,-42,119+d),(31+d,-30,123+d),(31.3+d,-19,130),(31.3+d,-6,133),
+          (31.4+d,16,138),(29,y,141.5),(25.77,y,138)],.47,m)
+    shape((25.77,y,134.55),(2.42,2.45,8.6),ic,.14)
+    shape((26.98,y,135.9),(.1,1.16,2.18),gold,.04)
 finish('Telemetry',['飞控','计算平台'])
-# D435 USB lead exits the rear/right side of the camera and enters the
-# carrier's explicit USB host socket on the right edge. The previous path
-# ended on the carrier corner and looked like a floating side connection.
-lead([(44,-23,168),(49,-23,168),(48,-28,153),(40,-15,143),(30,-8,135),(24,-8,133)],1.35,rubber)
-shape((46,-23,168),(7,9,5),rubber,.8)
-# D435 side USB-C receptacle. The cable begins inside this keyed socket.
-shape((45.7,-23,168),(2.4,5.8,3.8),ic,.42)
-shape((47.0,-23,168),(1.0,3.8,2.1),blue,.18)
-shape((47.55,-23,168),(.22,2.7,1.1),tin,.06)
-label('USB-C',(46.3,-23,170.8),1.0,ink,pi/2,pi/2)
-# USB-A host socket, blue insert and strain relief on the carrier edge.
-shape((24.5,-8,133),(2.2,6.8,4.6),ic,.5)
-shape((25.65,-8,133),(1.0,5.0,2.6),blue,.22)
-shape((26.3,-8,133),(0.25,3.5,1.25),tin,.08)
-label('USB-A',(24.2,-8,136.2),1.0,ink,pi/2,pi/2)
-shape((22,-31,133),(7,7,5),rubber,.65)
+
+# Low-profile right angle USB-C plug and a horizontal USB-A plug.
+shape((-39.5,-17.8,170),(2.8,2.6,7.7),tin,.35)
+shape((-42,-14.3,170),(11.6,5.7,9.1),rubber,.85)
+shape((-48.4,-14.3,170),(4.3,4.5,5.4),ic,.75)
+lead([(-48,-14.3,170),(-55,-14.3,170),(-61,-25,165),(-55,-50,154),
+      (-38,-66,146),(-13,-72,140),(1.1,-65,139.5),(1.1,-57,139.5)],1.64,rubber)
+shape((1.1,-46,139.5),(12,3.5,4.4),tin,.3)
+shape((1.1,-51.9,139.5),(14.1,11.7,6.8),rubber,.96)
+shape((1.1,-58,139.5),(6.5,4.8,5.6),ic,.7)
+label('USB 3.0',(1.1,-52,142.96),1.77)
 finish('DepthUSB',['双目相机','计算平台'])
-# Explicit A203 V2 carrier details. The imported carrier mesh is retained for
-# the original CAD fit, while this pass adds the visible board datum, TX2
-# SO-DIMM socket, retention latches and the real edge-I/O silhouettes.
-carrier=objects['WRJ-Nano_and_Xavier_Carrier']
-carrier.data.clear_geometry()
-carrier.data.materials.clear()
-start()
-shape((0,0,126.45),(52.0,87.0,1.2),carrier_black,.75)
-for x in (-22.0,22.0):
-    for y in (-38.5,38.5):
-        shape((x,y,127.05),(3.2,3.2,.18),ic,.35,roundpart=True)
-        shape((x,y,127.18),(1.8,1.8,.12),gold,.18,roundpart=True)
-# 260-pin SO-DIMM receptacle at the right edge. TX2 is rotated so its
-# 69.6 mm long axis follows the carrier's 87 mm dimension.
-shape((21.7,0,127.25),(34.5,3.8,2.45),ic,.28,pi/2)
-shape((21.7,0,128.1),(30.8,1.25,.55),pit,.12,pi/2)
-for y in [(-15.2+i*1.12) for i in range(28)]:
-    shape((21.7,y,128.18),(.18,.42,.24),gold,.04)
-for y in (-18.2,18.2):
-    shape((21.7,y,128.7),(2.4,3.1,3.1),tin,.3,pi/2)
-    shape((21.7,y,130.0),(1.3,2.2,.35),ic,.1,pi/2)
-# A203 V2 top-side I/O silhouettes, kept low so they read as sockets rather
-# than unrelated boxes. Positions follow the Seeed callout drawing.
-def io_block(x,y,w,h,label_text,insert=None):
-    shape((x,y,129.2),(w,h,5.2),ic,.45)
-    if insert:
-        shape((x,y-h*.52,129.2),(w*.72,.35,2.5),insert,.08)
-    label(label_text,(x,y-h*.58,132.15),1.0,ink,pi/2,pi/2)
-io_block(-23.8,42.0,10.5,7.0,'ETH')
-io_block(-10.8,42.0,7.0,6.2,'USB',blue)
-io_block(-2.0,42.0,7.0,6.2,'USB',blue)
-io_block(10.0,42.0,8.5,6.2,'HDMI',tin)
-shape((23.0,42.0,129.2),(6.4,6.2,5.2),amber,.5)
-label('DC',(23.0,38.2,132.15),1.0,ink,pi/2,pi/2)
-# Host USB-A socket used by the D435 cable. It matches the rigid socket on
-# the DepthUSB harness at the carrier's right edge.
-shape((24.5,-8,133),(2.2,6.8,4.6),ic,.5)
-shape((25.65,-8,133),(1.0,5.0,2.6),blue,.22)
-shape((26.3,-8,133),(0.25,3.5,1.25),tin,.08)
-# M.2 Key-M storage and small CSI / multifunction headers on the opposite
-# side. They make the carrier a complete computer assembly without inventing
-# a direct cable into the TX2 package.
-shape((0,-8.0,125.72),(22.0,31.0,.45),ic,.32)
-shape((0,-8.0,125.98),(18.5,27.5,.16),onyx,.18)
-label('M.2',(0,-8.0,126.12),2.4,ink,0,0)
-for x in (-22.0,-14.0,14.0,22.0):
-    shape((x,25.0,128.0),(5.0,2.4,2.4),ivory,.24)
-    shape((x,24.7,129.2),(3.6,.35,.65),tin,.05)
-# Carrier-side TELEM1 receptacle. It is coaxial with the white plug at
-# (-21,-46,127), so the highlighted harness has a visible mating socket.
-shape((-12,-41.5,127.25),(9.0,3.8,2.8),ic,.3)
-shape((-12,-43.45,127.3),(6.8,.72,1.9),pit,.12)
-for x in (-14.5,-13.25,-12,-10.75,-9.5):
-    shape((x,-43.8,127.4),(.42,.22,.55),gold,.04)
-finish('Nano_and_Xavier_Carrier',append=True)
 bm.free()
-# Merge duplicate slots left by the CAD palette.
-for key in ('WRJ-Nano_and_Xavier_Carrier','WRJ-TX2_NX'):
-    mesh=objects[key].data
-    from array import array
-    ids=array('i',[0])*len(mesh.polygons)
-    mesh.polygons.foreach_get('material_index',ids)
-    unique=list(dict.fromkeys(mesh.materials))
-    mapping=[unique.index(m) for m in mesh.materials]
-    mesh.materials.clear()
-    for m in unique: mesh.materials.append(m)
-    mesh.polygons.foreach_set('material_index',array('i',(mapping[i] for i in ids)))
 bpy.context.view_layer.update()
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.context.preferences.filepaths.save_version=0

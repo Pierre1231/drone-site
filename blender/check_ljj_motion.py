@@ -4,12 +4,17 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath('assets/ljj.blend'))
 data=json.loads(subprocess.check_output(['node','blender/ljj-frames.mjs']))
-obs={'机架顶板':(3,85),'机架底座':(0,0),'分电板':(1,22),'px4飞控':(2,48),'Nano_and_Xavier_Carrier':(4,109),'盖板':(4,161),'电池':(5,108),'铝柱':(3,26),'电池仓':(0,-58),'电池挡板':(0,-58)}
+obs={'机架顶板':(3,85),'机架底座':(0,0),'分电板':(1,22),'px4飞控':(2,48),'Raspberry_Pi_5':(4,109),'电池':(5,108),'铝柱':(3,26),'电池仓':(0,-58),'电池挡板':(0,-58)}
 parts={}
 wires={}
 for o in bpy.context.scene.objects:
     m=o.data
-    if 'loom' not in o and o.get('part_name') not in obs:continue
+    key=o.get('part_name','')
+    if key=='摄像头底座': obs[key]=(4,109)
+    if key.startswith('铜柱') or key in ['摄像头支架','盖板']:
+        center=sum((o.matrix_world@Vector(p) for p in o.bound_box),Vector())*125
+        obs[key]=(4,109+max(0,center.z-112)*1.55)
+    if 'loom' not in o and key not in obs:continue
     vs=[o.matrix_world@v.co*1000 for v in m.vertices]
     fs=[p.vertices[:] for p in m.polygons]
     if 'loom' not in o:
@@ -20,7 +25,8 @@ for o in bpy.context.scene.objects:
     points=[None]*len(vs)
     for l in m.loops:
         u,v=uv[l.index].uv
-        points[l.vertex_index]=(vs[l.vertex_index],*data['weights' if v<.5 else 'pack'][round(u*1000)],kind if v<.5 else 'PackBoard')
+        table='telemetry' if kind=='Telemetry' else 'weights' if v<.5 else 'pack'
+        points[l.vertex_index]=(vs[l.vertex_index],*data[table][round(u*1000)],kind if v<.5 else 'PackBoard')
     wires[o.name]=(points,fs)
 cache={}
 for frame in data['frames']:
@@ -47,11 +53,15 @@ for frame in data['frames']:
             # Fixed contacts and the first millimetres of pin engagement.
             if k=='WRJ-分电板' and (name in ['Pack','Regulated'] or name.startswith('Supply')):continue
             if i==1 and ((k=='WRJ-px4飞控' and name.startswith('Signal')) or
-                         (k=='WRJ-Nano_and_Xavier_Carrier' and name=='DepthUSB')): continue
-            if stage==5 and (name,k) in [('Telemetry','WRJ-px4飞控'),('DepthUSB','WRJ-Nano_and_Xavier_Carrier'),('CarrierPower','WRJ-分电板')]: continue
+                         (k=='WRJ-Raspberry_Pi_5' and name=='DepthUSB')): continue
+            if stage==5 and (name,k) in [('Telemetry','WRJ-px4飞控'),('DepthUSB','WRJ-Raspberry_Pi_5'),('CarrierPower','WRJ-分电板')]: continue
             if k=='WRJ-电池' and name=='Pack':continue
             if k=='WRJ-px4飞控' and (name.startswith('Signal') or name=='Regulated') and stage in [4,5]: continue
-            if k=='WRJ-Nano_and_Xavier_Carrier' and name in ['CarrierPower','Telemetry']:continue
+            if k=='WRJ-Raspberry_Pi_5' and name in ['CarrierPower','Telemetry']:
+                socket=Vector((-29.3,31.3,129.3) if name=='CarrierPower' else (25.77,26.51,134))
+                socket.z+=off[4]*109
+                hits=[hit for hit in hits if (vs[fs[hit[0]][0]]-socket).length>7]
+                if not hits:continue
             location=tuple(round(x) for x in vs[fs[hits[0][0]][0]])
             raise AssertionError((stage,i,name,k,location))
         obstacles[name]=t

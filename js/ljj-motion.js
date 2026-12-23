@@ -21,7 +21,7 @@ export function motion(phase,spread) {
     const lift=ramp(aux,0,.46),clear=ramp(aux,.4,1);
     const split=ramp(battery,0,.55),park=ramp(battery,.48,1);
     const power=[0,0,22*motor.offset];
-    const carrier=[0,0,109*deck.offset];
+    const computer=[0,0,109*deck.offset];
     const camera=[0,0,198.1*deck.offset];
     const lead=(base,alpha,tip=[0,0,0],bow=[0,0,0])=>({base,alpha,tip,bow});
     return {
@@ -32,12 +32,14 @@ export function motion(phase,spread) {
         Regulated:lead(power,motor.alpha,[-4*back,11*back,6*up-7*back],[-4*back,2*back,-1*up]),
         Pack:lead([0,108*pack.offset,0],pack.alpha),
         PackBoard:lead(power,motor.alpha,[-29*park,10*split+7*park,-power[2]],[4*park,1*split,-.25*power[2]]),
-        Telemetry:lead(carrier,deck.alpha,[8*clear,-38*clear,8*lift],[2*clear,-5*clear,0]),
-        CarrierPower:lead(carrier,deck.alpha,[-7*clear,-18*clear,7*lift],[-1*clear,-4*clear,0]),
-        DepthUSB:lead(camera,deck.alpha,[13*lift,0,0],[2*lift,1*lift,0])
+        Telemetry:lead(computer,deck.alpha,[-8*clear,-30*clear,8*lift],[-2*clear,-4*clear-6*lift,0]),
+        CarrierPower:lead(computer,deck.alpha,[-4*clear,-9*clear,7*lift],[0,-1*clear,0]),
+        DepthUSB:lead(camera,deck.alpha,[0,-13*lift,0],[0,-3*lift,0])
     };
 }
 export function weights(t,key) {
-    const w=key==='PackBoard'?ramp(t,.62,.98):ramp(t,.09,.93);
+    // Keep the Pi-side run seated along the frame while the TELEM2 plug lifts.
+    const start=key==='Telemetry'?.69:key==='PackBoard'?.62:.09;
+    const w=ramp(t,start,key==='PackBoard'?.98:.93);
     return [w,4*w*(1-w)];
 }

@@ -10,4 +10,4 @@ for(const stage of [2,4,5,7]) {
     }
 }
 const table=key=>Array.from({length:1001},(_,i)=>weights(i/1000,key));
-console.log(JSON.stringify({frames,pack:table('PackBoard'),weights:table()}));
+console.log(JSON.stringify({frames,pack:table('PackBoard'),weights:table(),telemetry:table('Telemetry')}));

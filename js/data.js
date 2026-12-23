@@ -24,8 +24,7 @@ export const CATEGORY_MAP = {
     "px4飞控"
   ],
   "计算平台": [
-    "TX2_NX",
-    "Nano_and_Xavier_Carrier"
+    "Raspberry_Pi_5"
   ],
   "双目相机": [
     "Intel_RealSense_Depth_Camera_D435",
@@ -98,7 +97,7 @@ export const CATEGORY_META = {
     '电调': { name: '电调', description: '四件电子调速器连接控制与动力系统，分别调节各电机的驱动。' },
     '起落架': { name: '起落架', description: '两件起落架与两件起落架杆组成落地支撑，让机身与地面保持距离。' },
     '双目相机': { name: '深度相机与安装件', description: '一台 D435 深度相机通过底座和支架安装在机身前方，三件零件共同组成视觉安装系统。' },
-    '计算平台': { name: '计算模组与载板', description: 'TX2 NX 模组与载板组成一套机载计算平台。模组承担计算，载板提供安装与接口承载。' },
+    '计算平台': { name: '机载计算平台', description: '树莓派 5 作为机载计算平台，直接提供 USB、GPIO UART 和 USB-C 供电接口。' },
     '飞控': { name: '飞控', description: '飞行控制板承担姿态控制，与动力及机载计算系统配合。原模型标识不作为硬件型号确认。' },
     '分电板': { name: '分电板', description: '分电板将能源系统接入各用电部件，是电池与动力电子设备之间的电源分配节点。' },
     '其他': { name: '其他零件', description: '尚未归入已知系统的模型零件。' },
@@ -110,8 +109,7 @@ export const PART_META = {
     '6x3 prop': part('螺旋桨', '安装在电机输出端的桨叶。原模型名称中的 6×3 保留作工程标识，不作为已核实的尺寸规格。'),
     '电调': part('电子调速器', '接收控制指令并调节电机驱动，与对应的无刷电机配合工作。'),
     'px4飞控': part('CUAV X7+ Pro 飞控', '参考型号，待实机确认。飞控根据传感器数据调整姿态，通过信号线向电调发送指令。'),
-    'TX2_NX': part('Jetson TX2 NX 计算模组', '源模型键名为 TX2_NX。官方模块是黑色 PCB、中央处理器、LPDDR4 和 260 针金手指接口，安装在 A203 V2 载板上。', true),
-    'Nano_and_Xavier_Carrier': part('Seeed A203 V2 载板', '黑色 A203 V2 载板提供 TX2 NX 的 260 针 SO-DIMM 插座、USB、HDMI、网口、M.2 和扩展接口。', true),
+    'Raspberry_Pi_5': part('树莓派 5 机载计算板', '85 × 56 mm 树莓派 5，包含 40 针 GPIO、USB 3.0、USB-C 5 V 供电、双 micro-HDMI 和主动散热器。D435 接 USB 3.0，PX4 的 TELEM2 接 GPIO UART。', true),
     'Intel_RealSense_Depth_Camera_D435': part('D435 深度相机', '机身前方的双目深度视觉部件，通过底座与支架固定在整机上。', true),
     '摄像头底座': part('摄像头底座', '承接相机安装结构，将视觉组件连接到机架。'),
     '摄像头支架': part('摄像头支架', '固定相机位置，与底座共同组成视觉组件的安装结构。'),

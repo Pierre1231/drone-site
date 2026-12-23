@@ -43,13 +43,13 @@ const fixture = modelFixture();
 test('actual GLB counts, category and stage totals use logical instances', () => {
     const { catalog, meshes } = fixture;
     assert.equal(meshes.length, 302);
-    assert.equal(catalog.total, 231);
-    assert.equal(catalog.types.size, 38);
+    assert.equal(catalog.total, 230);
+    assert.equal(catalog.types.size, 37);
     assert.equal(catalog.categories.size, 12);
-    const expectedCategories = { '紧固件': 84, '支柱': 56, '机架': 3, '电池': 5, '桨叶': 4, '电机': 64, '电调': 4, '起落架': 4, '双目相机': 3, '计算平台': 2, '飞控': 1, '分电板': 1 };
+    const expectedCategories = { '紧固件': 84, '支柱': 56, '机架': 3, '电池': 5, '桨叶': 4, '电机': 64, '电调': 4, '起落架': 4, '双目相机': 3, '计算平台': 1, '飞控': 1, '分电板': 1 };
     for (const [key, count] of Object.entries(expectedCategories)) assert.equal(catalog.categories.get(key).instances.length, count);
-    assert.deepEqual(catalog.stages.map(stage => stage.length), [147, 73, 3, 3, 5]);
-    assert.equal([...catalog.categories.values()].reduce((sum, category) => sum + category.instances.length, 0), 231);
+    assert.deepEqual(catalog.stages.map(stage => stage.length), [147, 73, 2, 3, 5]);
+    assert.equal([...catalog.categories.values()].reduce((sum, category) => sum + category.instances.length, 0), 230);
     for (const mesh of meshes) assert.ok(mesh.userData.instance.meshes.includes(mesh));
 });
 
@@ -85,17 +85,17 @@ test('every model name has readable metadata and one category/stage', () => {
 });
 
 test('same-type quantities distinguish components from systems', () => {
-    const quantities = { '盖板': 1, '01000A-010-001-PN': 4, '电池': 1, '电池仓': 1, '电池挡板': 3, 'Intel_RealSense_Depth_Camera_D435': 1, '摄像头底座': 1, '摄像头支架': 1, 'TX2_NX': 1, 'Nano_and_Xavier_Carrier': 1 };
+    const quantities = { '盖板': 1, '01000A-010-001-PN': 4, '电池': 1, '电池仓': 1, '电池挡板': 3, 'Intel_RealSense_Depth_Camera_D435': 1, '摄像头底座': 1, '摄像头支架': 1, 'Raspberry_Pi_5': 1 };
     for (const [key, count] of Object.entries(quantities)) assert.equal(fixture.catalog.types.get(key).instances.length, count);
 });
 
-test('assembly counts reach 231, reverse to zero and are independent of materials', () => {
+test('assembly counts reach 230, reverse to zero and are independent of materials', () => {
     const instances = fixture.catalog.instances;
     for (const raw of [0, .2, .5, 1, .5, 0]) {
         fixture.catalog.stages.forEach(stage => stage.forEach((instance, index) => { instance.assemble = assemblyProgress(raw, index, stage.length); }));
         const count = completedCount(instances);
-        assert.ok(count >= 0 && count <= 231);
-        if (raw === 1) assert.equal(count, 231);
+        assert.ok(count >= 0 && count <= 230);
+        if (raw === 1) assert.equal(count, 230);
         if (raw === 0) assert.equal(count, 0);
     }
 });
@@ -467,7 +467,7 @@ test('selection readouts distinguish a category, a type and one instance; back r
     assert.equal(document.activeElement.dataset.partKey, '01000A-010-001-PN');
     viewer.showWhole();
     assert.equal(document.activeElement, viewer.navItems.get('电机'));
-    assert.equal(node('viewer-announcement').textContent, '整机 · 231 件');
+    assert.equal(node('viewer-announcement').textContent, '整机 · 230 件');
 }));
 
 test('explosion feedback follows actual progress through reversal and announces only settled phases', () => withViewer(({ viewer, ctx, node }) => {
@@ -483,7 +483,7 @@ test('explosion feedback follows actual progress through reversal and announces 
     assert.equal(node('viewer-announcement').writes, initialWrites);
     for (let i = 0; i < 40; i++) viewer.update(.05);
     assert.equal(ctx.ui.explodeProgress, 0);
-    assert.equal(node('viewer-announcement').textContent, '组装状态 · 整机 · 231 件');
+    assert.equal(node('viewer-announcement').textContent, '组装状态 · 整机 · 230 件');
     const settledWrites = node('viewer-announcement').writes;
     for (let i = 0; i < 10; i++) viewer.update(.05);
     assert.equal(node('viewer-announcement').writes, settledWrites);
@@ -573,6 +573,9 @@ test('LJJ looms follow both endpoint groups without adding phantom parts', async
         root.add(group);
     }
     assert.equal(root.children.length,17);
+    for(const [name,source] of [['Telemetry','飞控'],['DepthUSB','双目相机'],['CarrierPower','分电板']]) {
+        assert.deepEqual(root.getObjectByName(name).userData.loom,[source,'计算平台']);
+    }
     const update = bindHarness(root,catalog);
     const draw = (progress=0) => update(1/60,{explodeProgress:progress},null,true);
     draw();
@@ -592,12 +595,12 @@ test('LJJ looms follow both endpoint groups without adding phantom parts', async
     assert.equal(root.children[0].children[0].material.opacity,.2);
 });
 
-test('seven-step LJJ lab covers every original part and named harness', async()=>{
+test('seven-step LJJ lab covers every current part and named harness', async()=>{
     const {CF_STEPS,cfPart,stageOf}=await import('../js/ljj-steps.js');
     assert.equal(CF_STEPS.length,7);
     const keys=CF_STEPS.flatMap(step=>step.parts);
-    assert.equal(keys.length,38);
-    assert.equal(new Set(keys).size,38);
+    assert.equal(keys.length,37);
+    assert.equal(new Set(keys).size,37);
     for(const {name,extras} of gltf.nodes) {
         if(extras?.part_name) {
             const id=extras.part_name;

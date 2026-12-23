@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=flex6';
-export * from './ljj-steps.js?v=flex6';
+import {CF_STEPS,cfPart,pose,smooth} from './ljj-steps.js?v=pi5-1';
+export * from './ljj-steps.js?v=pi5-1';
 
-import {motion,weights} from './ljj-motion.js?v=flex6';
+import {motion,weights} from './ljj-motion.js?v=pi5-1';
 
 const vec=(...a)=>new THREE.Vector3(...a);
 const home=()=>vec(.52,.58,1);
@@ -12,13 +12,13 @@ const interior=new Set(['01000A-040-003-CR','01000A-040-004-WC']);
 const cutaway=new Set(['电池仓','电池挡板','起落架','起落架杆','铝柱 30']);
 const closeups=new Set([1,2,4,5]);
 const travel=(a,b,d)=>a+THREE.MathUtils.clamp(b-a,-d,d);
-// TX2 NX is seated in the A203 carrier. External cables terminate on
-// carrier sockets, so a focused harness keeps both carrier and module visible.
+// Raspberry Pi 5 is mounted directly on the avionics deck. External cables
+// terminate on its USB-C, USB 3.0 and GPIO UART interfaces.
 const connectionContext={
     Phase:['电机','电调'], Supply:['分电板','电调'], Signal:['px4飞控','电调'],
-    Regulated:['px4飞控','分电板'], CarrierPower:['分电板','Nano_and_Xavier_Carrier','TX2_NX'],
-    Telemetry:['px4飞控','Nano_and_Xavier_Carrier','TX2_NX'],
-    DepthUSB:['Intel_RealSense_Depth_Camera_D435','Nano_and_Xavier_Carrier'],
+    Regulated:['px4飞控','分电板'], CarrierPower:['分电板','Raspberry_Pi_5'],
+    Telemetry:['px4飞控','Raspberry_Pi_5'],
+    DepthUSB:['Intel_RealSense_Depth_Camera_D435','Raspberry_Pi_5'],
     Pack:['电池','分电板']
 };
 function lift(id,stage,box) {
@@ -29,7 +29,7 @@ function lift(id,stage,box) {
     if(stage===0) return vec(0,y<.04?-.058:-.029,0);
     if(stage===3 && y<.06) return vec(0,-.08,0);
     if(id==='铝柱') return vec(0,.026,0);
-    if(id==='Nano_and_Xavier_Carrier'||id==='TX2_NX') return vec(0,.109,0);
+    if(id==='Raspberry_Pi_5'||id==='摄像头底座') return vec(0,.109,0);
     if(id==='Intel_RealSense_Depth_Camera_D435') return vec(0,.1981,0);
     if(stage===4) return vec(0,.109+Math.max(0,y-.112)*1.55,0);
     if(stage===6) return vec(0,id==='6x3 prop' ? .111 : .138,0);
@@ -140,7 +140,7 @@ export function createLab(Base) {
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
             try {
-                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=flex10');
+                const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=pi5-2');
                 scene.updateMatrixWorld(true);
                 for(let node of [...scene.children]) {
                     const loom=!!node.userData.loom;
@@ -183,8 +183,10 @@ export function createLab(Base) {
                         });
                     }
                     const {stage}=part;
-                    const layer=({盖板:.66,摄像头底座:.74,摄像头支架:.85,Intel_RealSense_Depth_Camera_D435:1,
-                        Nano_and_Xavier_Carrier:.38,TX2_NX:.38,机架顶板:.65,分电板:.55,'01000A-010-001-PN':1})[id]??0;
+                    // The four upward-facing screws are captive in the top deck.
+                    const deckScrew=id.includes('M3X6-C') && box.max.y>.114;
+                    const layer=deckScrew ? .65 : ({盖板:.66,摄像头底座:.74,摄像头支架:.85,Intel_RealSense_Depth_Camera_D435:1,
+                        Raspberry_Pi_5:.38,机架顶板:.65,分电板:.55,'01000A-010-001-PN':1})[id]??0;
                     const sections=loom?cableSections(node,id):null;
                     this.items.push({id,stage,node,loom,box,hull,materials,layer,sections,base:node.position.clone(),
                         offset:loom?vec():lift(id,stage,box)});
@@ -193,7 +195,15 @@ export function createLab(Base) {
                 this.loading.classList.add('ready');
                 this.loading.textContent='LJJ 模型已加载';
                 this.ready=true;
-                this.updateStep(location.hash==='#assembled'?6:this.currentStep,{instant:true});
+                const showView=()=>{
+                    const id=location.hash.slice(1);
+                    const part=cfPart(id);
+                    const stage=id==='assembled'?6:id==='vision'?4:this.currentStep;
+                    this.updateStep(part?.stage ?? stage,{instant:true});
+                    if(part) this.openPart(id);
+                };
+                showView();
+                window.addEventListener('hashchange',showView);
             } catch(error) {
                 console.error(error);
                 this.loading.textContent='LJJ 加载失败，请刷新页面重试';
@@ -202,7 +212,7 @@ export function createLab(Base) {
         }
         renderPartsList() {
             super.renderPartsList();
-            document.getElementById('cf-parts-count').textContent='38 种 · 17 组线束';
+            document.getElementById('cf-parts-count').textContent='37 种 · 17 组线束';
         }
         updateStep(index,options={}) {
             if(!this.ready) { this.currentStep=index; return; }
@@ -252,8 +262,7 @@ export function createLab(Base) {
                         if(!wire.loom || wire.id!==this.highlighted || (this.selectedNode && wire.node!==this.selectedNode)) continue;
                         for(const end of this.items) {
                             if(end.loom || !contextIds.has(end.id)) continue;
-                            const seated=['TX2_NX','Nano_and_Xavier_Carrier'].includes(end.id);
-                            if(seated || wire.box.intersectsBox(end.box)) this.endpoints.add(end);
+                            if(wire.box.intersectsBox(end.box)) this.endpoints.add(end);
                         }
                     }
                 }
@@ -317,7 +326,8 @@ export function createLab(Base) {
         focusSelection() {
             const stage=cfPart(this.selectedPart)?.stage;
             const view=({px4飞控:vec(.73,1,.42),Signal:vec(.18,1,-.65),
-                Pack:vec(-1,.58,-.27),Regulated:vec(.42,.85,-1),Telemetry:vec(-.7,.33,1)})[this.selectedPart];
+                Pack:vec(-1,.58,-.27),Regulated:vec(.42,.85,-1),Telemetry:vec(1,.54,.74),
+                Raspberry_Pi_5:vec(-.58,1,.42),DepthUSB:vec(-.95,.62,1),CarrierPower:vec(-1,.62,-.45)})[this.selectedPart];
             this.fitCurrentStep(false,view || (stage===undefined?null:vec(...CF_STEPS[stage].view)));
         }
         resetView() {
@@ -342,7 +352,7 @@ export function createLab(Base) {
                 if(item.stage>this.currentStep || (this.selectedPart
                     ? item.id!==this.selectedPart && !contextIds.has(item.id)
                     : item.loom)) continue;
-                if(this.selectedPart && this.selectedNode && item.node!==this.selectedNode) continue;
+                if(this.selectedNode && item.id===this.selectedPart && item.node!==this.selectedNode) continue;
                 if(detail) {
                     if(this.currentStep===1 && !['电调','分电板'].includes(item.id)) continue;
                     if(this.currentStep===2 && !['px4飞控','电调','分电板'].includes(item.id)) continue;
@@ -350,7 +360,7 @@ export function createLab(Base) {
                     if(this.currentStep===5 && !['电池','分电板','电池仓'].includes(item.id)) continue;
                 }
                 const box=item.box.clone();
-                if(preview) {
+                if(preview && item.loom) {
                     for(const section of item.sections) {
                         const {base,tip}=preview[section.key];
                         for(const d of [base,base.map((v,i)=>v+tip[i])])

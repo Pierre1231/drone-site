@@ -26,9 +26,11 @@ blender -b --python-exit-code 1 -P blender/check_ljj.py
 blender -b --python-exit-code 1 -P blender/check_ljj_motion.py
 ```
 
-计算模组和载板沿用原始 CAD 轮廓及接口，材质参考 [Jetson TX2 NX](https://www.waveshare.com/wiki/Jetson_TX2_NX) 和 [Seeed A203 V2](https://files.seeedstudio.com/wiki/reComputer/A203-V2-Carrier-Board-Specification.pdf)。[电调布局](https://savobajic.ca/projects/personal/esc/)、[分电板](https://holybro.com/products/pixhawk-4-power-module-pm07) 和 [软包电池](https://alofthobbies.com/products/tattu-3s-2300mah-45c-xt60) 仅作外观参考。飞控按 [CUAV X7+ Pro 官方外观与尺寸图](https://www.cuav.net/x7-plus-pro/) 重建，保留原 CAD 键名 px4飞控。外形标称 77 × 45.5 × 39 mm，与原始模型包络吻合。[接口图](https://www.cuav.net/wp-content/uploads/images/product/controller/x7-plus-pro/x7-plus-pro-pinouts.webp)用于核对 M1–M4、Power A 与 TELEM1 的飞控侧针位。模型假设模拟电源模块，CAN 模块应另核对 Power C。具体机型、模块与电机映射待实机确认。电池标签、插座及路径为教学示意，具体料号、极性、稳压与电气连接未经实机核对，请勿按图接电。
+机载计算板参考 [树莓派 5 机械图](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf)。本地改装方案采用纵向安装。树莓派的四根绝缘柱沿用板上 58 × 49 mm 孔距。开窗盖板使用独立的 64 × 84 mm 孔距，机架顶板、底部螺钉和三段 M3 铜柱共轴。螺纹以圆柱简化。D435 背面 USB-C 接蓝色 USB 3.0 上口。飞控按 [PX4 树莓派连接示例](https://docs.px4.io/main/en/companion_computer/pixhawk_rpi) 选用 TELEM2，TX、RX 交叉连接树莓派排针的 10、8 脚，6 脚共地。假设已启用排针 UART，并用独立 5 V 稳压模块经 USB-C 供电。安装孔位、散热、电平和供电能力需按实机确认。
 
-选中线束后点击拆解，可近看插头离座和装回。电调信号线归电调，Power A 线归分电板，TELEM1 线归载板，XT60 两半分别跟随电池和分电板。线材用 Blender 导出的 Cable UV 记录弯曲位置，网页通过同一时间轴正反播放。检查脚本核对装配位线束与两端组件的几何接触、不同线束之间以及与选定结构件之间的相交情况。电池包宽度按托盘留隙收窄约 0.5 mm。脚本还对电池、桨叶、飞控和顶板各取 11 个运动位置核对相关结构。动态检查需安装 Node.js，按网页动画取 80 个姿态，检查可拔线束与选定结构的间隙，排除固定连接及初始插接接触。轨迹为教学演示，未模拟弹性受力。
+[电调布局](https://savobajic.ca/projects/personal/esc/)、[分电板](https://holybro.com/products/pixhawk-4-power-module-pm07) 和 [软包电池](https://alofthobbies.com/products/tattu-3s-2300mah-45c-xt60) 仅作外观参考。飞控按 [CUAV X7+ Pro 官方外观与尺寸图](https://www.cuav.net/x7-plus-pro/) 重建，保留原 CAD 键名 px4飞控。外形标称 77 × 45.5 × 39 mm，与原始模型包络吻合。[接口图](https://www.cuav.net/wp-content/uploads/images/product/controller/x7-plus-pro/x7-plus-pro-pinouts.webp)用于核对 M1–M4、Power A 与 TELEM2 的飞控侧针位。模型假设模拟电源模块，CAN 模块应另核对 Power C。具体机型、模块与电机映射待实机确认。电池标签、插座及路径为教学示意，具体料号、极性、稳压与电气连接未经实机核对，请勿按图接电。
+
+选中线束后点击拆解，可近看插头离座和装回。电调信号线归电调，Power A 线归分电板，TELEM2 线归树莓派，XT60 两半分别跟随电池和分电板。线材用 Blender 导出的 Cable UV 记录弯曲位置，网页通过同一时间轴正反播放。检查脚本核对装配位线束与两端组件的几何接触、不同线束之间以及与选定结构件之间的相交情况。电池包宽度按托盘留隙收窄约 0.5 mm。脚本还对电池、桨叶、飞控和顶板各取 11 个运动位置核对相关结构。动态检查需安装 Node.js，按网页动画取 80 个姿态，检查可拔线束与选定结构的间隙，排除固定连接及初始插接接触。轨迹为教学演示，未模拟弹性受力。
 
 ## Crazyflie 教学原型
 
@@ -45,13 +47,13 @@ blender -b --python-exit-code 1 -P blender/check_ljj_motion.py
 ## 数据与内容
 
 - `js/catalog.js`：按 WRJ 逻辑节点组织实例，归并所有材质子网格，缓存装配状态包围盒。
-- `js/data.js`：内部分类键、阶段关系、12 类说明与38 种中文名称/用途。
+- `js/data.js`：内部分类键、阶段关系、12 类说明与 37 种中文名称/用途。
 - `js/assembly.js`：实例单位的 stagger 和 HUD 完成计数。
 - `js/framing.js`：根据可见区域取景；左右面板、底部抽屉均计入。
 - `js/narrative.js`：滚动装配、完成镜头及章节位置保持。
 - `js/interactive.js`：分类 → 零件、画布拾取、爆炸/重置、返回装配和响应式抽屉。
 
-模型实际数据：231 个逻辑实例、38 种零件、12 类、302 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
+模型实际数据：230 个逻辑实例、37 种零件、12 类、302 个零件渲染子网格，另有 17 组展示线束。模型包络尺寸按装配坐标 X/Y/Z 测量，转换为毫米，不能视为厂家性能规格。未知编号结构件保留中性名称和原工程编号。
 
 ## 校验
 
