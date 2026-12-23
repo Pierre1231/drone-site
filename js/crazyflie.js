@@ -1350,6 +1350,11 @@ class CrazyflieLab {
     updateCameraTransition(now) {
         if (this.cameraTransition?.sample(now, this.camera.position, this.controls.target)) {
             this.cameraTransition = null;
+            if (this.refitAfterTransition) {
+                this.refitAfterTransition = false;
+                if (!this.manualFraming && !this.practice.drag && !this.pointers.size)
+                    this.fitCurrentStep(false);
+            }
         }
     }
 
@@ -1492,9 +1497,11 @@ class CrazyflieLab {
         this.resizeTimer=setTimeout(()=>{
             this.renderer.setSize(w,h,false);
             if (!this.groups.size || this.manualFraming || this.practice.drag || this.pointers.size) return;
-            const path=this.cameraTransition;
-            const direction=path ? path.position.clone().sub(path.target) : null;
-            this.fitCurrentStep(false,direction);
+            // The inspector drawer settles while the camera is still gliding.
+            // Refitting now would restart the transition's easing mid-flight
+            // and read as a stutter, so refit once the camera lands.
+            if (this.cameraTransition) { this.refitAfterTransition = true; return; }
+            this.fitCurrentStep(false);
         },85);
     }
 
