@@ -170,7 +170,8 @@ class CrazyflieLab {
         this.controls = new OrbitControls(this.camera, this.canvas);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = .08;
-        this.controls.enablePan = false;
+        // Left drag rotates, right drag pans, and two-finger touch pans while zooming.
+        this.controls.enablePan = true;
         this.controls.minDistance = .045;
         this.controls.maxDistance = .75;
         this.controls.target.set(0, .012, 0);

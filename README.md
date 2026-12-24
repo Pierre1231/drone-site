@@ -38,7 +38,7 @@ blender -b --python-exit-code 1 -P blender/check_ljj_motion.py
 
 外观参考 Crazyflie 2.1 套件。安装座使用 Bitcraze CF21 机械网格，电池座和排针由仿真网格细化。圆头桨、电机、软包电池和线束按照片与装配关系建模。主板正反面使用用户提供的照片作表面纹理，主要封装单独建模。第 3 步自动切至底视，展示四组黑白线从电机底端经卡钩接入主板。红黑电源线绕过机尾。彩色引导线和模型共用 Blender 导出的坐标。
 
-原型页面按七步展示方向确认、电机安装、走线、排针与电池座、电池固定、桨叶旋向和通电自检。新增部件会按装配方向入位，右侧步骤卡支持20类部件说明、带箭头的连线路径和检查项。画布支持拖拽、缩放、俯视、爆炸视图和自动播放。仿真网格来源于 Bitcraze `crazyflie-simulation`，机械来源还参考了 Bitcraze `bitcraze-mechanics`。对应的 MIT 与 CC BY-NC-SA 3.0 文本分别保留在 `assets/crazyflie/LICENSE.txt` 和 `assets/crazyflie/MECHANICS-LICENSE.md`。
+原型页面按七步展示方向确认、电机安装、走线、排针与电池座、电池固定、桨叶旋向和通电自检。新增部件会按装配方向入位，右侧步骤卡支持20类部件说明、带箭头的连线路径和检查项。画布支持左键拖动旋转、右键拖动平移、滚轮缩放、双指平移与缩放、俯视、爆炸视图和自动播放。仿真网格来源于 Bitcraze `crazyflie-simulation`，机械来源还参考了 Bitcraze `bitcraze-mechanics`。对应的 MIT 与 CC BY-NC-SA 3.0 文本分别保留在 `assets/crazyflie/LICENSE.txt` 和 `assets/crazyflie/MECHANICS-LICENSE.md`。
 
 桌面默认收起零件目录，把主要空间留给三维模型。悬停零件会显示名称和青色高亮，点击后在右侧显示介绍，选中零件使用琥珀色高亮。介绍不使用遮挡模型的弹窗，手机端介绍位于画布下方。标注默认关闭，可按需开启。`Esc` 取消选择，`F` 聚焦当前零件，`R` 恢复视角，左右方向键切换步骤。点击与拖动分别处理，多点触摸和隐藏零件不会误触发介绍。尺寸变化后会根据模型投影重新取景。
 

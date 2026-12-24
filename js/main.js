@@ -116,7 +116,8 @@ function startViewer() {
     controls.minDistance = 0.05;
     controls.maxDistance = 1.2;
     controls.maxPolarAngle = Math.PI * 0.55;
-    controls.enablePan = false;
+    // Left drag rotates, right drag pans, and two-finger touch pans while zooming.
+    controls.enablePan = true;
     controls.autoRotateSpeed = 1.0;
     controls.enabled = false;
     canvas.style.touchAction = 'pan-y';   // 叙事阶段保留页面触摸滚动
