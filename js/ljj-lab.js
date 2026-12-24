@@ -139,6 +139,7 @@ export function createLab(Base) {
                 if(near!==this.near) { this.near=near; this.dirty=true; }
             });
             const draco=new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
+            draco.preload();
             try {
                 const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/ljj.glb?v=pi5-2');
                 scene.updateMatrixWorld(true);
@@ -193,7 +194,7 @@ export function createLab(Base) {
                 }
                 this.renderPartsList();
                 this.loading.classList.add('ready');
-                this.loading.textContent='LJJ 模型已加载';
+                this.loading.textContent='模型已加载';
                 this.ready=true;
                 const showView=()=>{
                     const id=location.hash.slice(1);

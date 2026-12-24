@@ -59,7 +59,7 @@
                     <span>请双击项目根目录的 <code>start-crazyflie.command</code>，或运行 <code>python3 -m http.server 8765 --bind 127.0.0.1</code> 后访问 <code>http://127.0.0.1:8765/crazyflie.html</code>。</span>
                 </div>
                 <script>if (location.protocol === 'file:') document.getElementById('cf-local-warning').hidden = false;</script>
-                <div id="cf-loading" class="cf-loading"><span class="cf-spinner"></span>正在加载详细 Blender 模型</div>
+                <div id="cf-loading" class="cf-loading"><span class="cf-spinner"></span>正在加载模型</div>
                 <div id="cf-callouts" class="cf-callouts" aria-hidden="true"></div>
                 <div class="cf-canvas-chip"><span class="cf-chip-dot"></span><span id="cf-canvas-state">步骤 01 · 控制板</span></div>
                 <div class="cf-canvas-hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放 · 双指平移/缩放</div>
@@ -142,6 +142,6 @@
     <script type="importmap">
     {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
     </script>
-    <script type="module" src="./js/crazyflie.js?v=20261223-closeup-smooth"></script>
+    <script type="module" src="./js/crazyflie.js?v=20261224-model-preload"></script>
 </body>
 </html>

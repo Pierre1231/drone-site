@@ -182,6 +182,7 @@ function startViewer() {
 
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
+    dracoLoader.preload();
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 

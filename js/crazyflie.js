@@ -325,7 +325,7 @@ class CrazyflieLab {
             const gltf = await new GLTFLoader().loadAsync(`${MODEL_ROOT}crazyflie-detailed.glb?v=20261222-20`);
             this.addDetailedParts(gltf.scene);
             this.usingDetailedAsset = true;
-            this.loading.textContent = '详细 Blender 模型已加载';
+            this.loading.textContent = '模型已加载';
             this.loading.classList.add('ready');
             this.poseWires = attachHarness(THREE, this.groups, this.wires);
             this.buildArmSlides();
