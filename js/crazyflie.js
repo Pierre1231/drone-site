@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { advancePointer, findPickableId, highlightColor, pointerIsClick, prepareCloseups } from './crazyflie-interaction.js?v=20261223-closeup';
 const ljj = document.body.dataset.aircraft === 'ljj';
-const profile = ljj ? await import('./ljj-lab.js?v=pi5-2') : await import('./crazyflie-data.js?v=20261222-21');
+const profile = ljj ? await import('./ljj-lab.js?v=20261224-model-preload') : await import('./crazyflie-data.js?v=20261222-21');
 const { CF_CONNECTIONS, CF_PARTS, CF_SPECS, CF_STEPS, cfPart, cfStep } = profile;
 
 const MODEL_ROOT = './assets/crazyflie/';
